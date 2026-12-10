@@ -201,10 +201,10 @@
             </div>
             <div class="filters">
               <div class="field">
-                <label for="rb-fMesEntrada">Mês de entrada</label>
+                <label for="rb-fMesEntrada">Meses de entrada</label>
                 <div class="date-field">
                   <input type="text" id="rb-fMesEntrada" class="date-br" placeholder="Todos" readonly autocomplete="off" />
-                  <button type="button" class="date-picker-btn" aria-label="Abrir seletor de mês" title="Selecionar mês">
+                  <button type="button" class="date-picker-btn" aria-label="Abrir seletor de meses" title="Selecionar meses">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3v3M17 3v3M4 8h16M5 5h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>
                   </button>
                 </div>
@@ -224,6 +224,10 @@
               <div class="field">
                 <label for="rb-fFornecedor-btn">Fornecedor</label>
                 <div id="rb-fFornecedor" class="msel"></div>
+              </div>
+              <div class="field">
+                <label for="rb-fCgo-btn">CGO</label>
+                <div id="rb-fCgo" class="msel"></div>
               </div>
             </div>
           </article>
@@ -470,6 +474,7 @@
   </footer>
 
   <script src="dados.js" charset="utf-8"></script>
+  <script src="cgos.js" charset="utf-8"></script>
   <script src="app.js" charset="utf-8"></script>
   <script src="recebimentos.js" charset="utf-8"></script>
   <script src="pendencias.js" charset="utf-8"></script>

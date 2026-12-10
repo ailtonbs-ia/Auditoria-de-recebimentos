@@ -29,6 +29,7 @@ window.initRecebimentosDash = function initRecebimentosDash() {
   var detailSort = { key: "dataEntrada", dir: "desc" };
   var rawCount = 0;
   var excludedCount = 0;
+  var zeroCount = 0;
 
   var els = {
     loadStatus: document.getElementById("rb-loadStatus"),
@@ -41,6 +42,7 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     fGrupo: document.getElementById("rb-fGrupo"),
     fEmpresa: document.getElementById("rb-fEmpresa"),
     fFornecedor: document.getElementById("rb-fFornecedor"),
+    fCgo: document.getElementById("rb-fCgo"),
     kpiGrid: document.getElementById("rb-kpiGrid"),
     kpiCaption: document.getElementById("rb-kpiCaption"),
     funilBars: document.getElementById("rb-funilBars"),
@@ -70,6 +72,44 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     var data = window.AUDITORIA || window.DATA || null;
     empresasNroMap = (data && data.empresas) || {};
     empresasLojaMap = (data && data.empresas_loja) || {};
+  }
+
+  var cgoNomesMap = null;
+
+  function cgoMap() {
+    if (cgoNomesMap) return cgoNomesMap;
+    var data = window.AUDITORIA || window.DATA || null;
+    var fromBase = data && data.cgos;
+    if (fromBase && Object.keys(fromBase).length) {
+      cgoNomesMap = fromBase;
+    } else {
+      cgoNomesMap = window.CGO_NOMES || {};
+    }
+    return cgoNomesMap;
+  }
+
+  function cgoNome(code) {
+    var key = String(code || "").trim();
+    if (!key) return "";
+    var map = cgoMap();
+    if (map[key]) return map[key];
+    if (/^\d+$/.test(key)) {
+      var n = String(parseInt(key, 10));
+      if (map[n]) return map[n];
+    }
+    return "";
+  }
+
+  function cgoLabel(code) {
+    var key = String(code || "").trim();
+    if (!key) return "";
+    var nome = cgoNome(key);
+    return nome ? key + " · " + nome : key;
+  }
+
+  function cgoFiltroValor(code) {
+    var key = String(code || "").trim();
+    return key || "__sem_cgo__";
   }
 
   function segmentoLabel(seg) {
@@ -156,10 +196,19 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     return String(y) + "-" + pad2(m) + "-" + pad2(d);
   }
 
-  function selectedMonthYm(textEl) {
-    if (!textEl) return "";
-    var ym = textEl.dataset.ym || "";
-    return /^\d{4}-\d{2}$/.test(ym) ? ym : "";
+  function selectedMonthYms(textEl) {
+    if (!textEl) return [];
+    var raw = textEl.dataset.yms || textEl.dataset.ym || "";
+    var seen = Object.create(null);
+    var out = [];
+    raw.split(",").forEach(function (ym) {
+      ym = ym.trim();
+      if (!/^\d{4}-\d{2}$/.test(ym) || seen[ym]) return;
+      seen[ym] = true;
+      out.push(ym);
+    });
+    out.sort();
+    return out;
   }
 
   function formatMonthLabel(ym) {
@@ -170,14 +219,55 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     return CAL_MONTHS[m - 1] + " " + p[1];
   }
 
-  function monthRange(ym) {
+  function formatMonthShort(ym) {
     var p = String(ym || "").match(/^(\d{4})-(\d{2})$/);
-    if (!p) return { de: "", ate: "" };
-    var y = Number(p[1]);
+    if (!p) return "";
     var m = Number(p[2]);
-    if (m < 1 || m > 12) return { de: "", ate: "" };
-    var last = new Date(y, m, 0).getDate();
-    return { de: isoFromYmd(y, m, 1), ate: isoFromYmd(y, m, last) };
+    if (m < 1 || m > 12) return "";
+    return CAL_MONTHS_SHORT[m - 1] + "/" + p[1].slice(2);
+  }
+
+  function formatMonthsLabel(yms) {
+    if (!yms.length) return "";
+    if (yms.length === 1) return formatMonthLabel(yms[0]);
+    return yms.map(formatMonthShort).join(", ");
+  }
+
+  function monthsFieldTitle(textEl, yms) {
+    var hint = (textEl && textEl.dataset.rangeHint) || "";
+    if (!yms.length) return hint || "Clique para selecionar os meses";
+    var names = yms.map(formatMonthLabel).filter(Boolean).join(", ");
+    return hint ? names + " · " + hint : names;
+  }
+
+  function setSelectedMonths(textEl, yms) {
+    if (!textEl) return [];
+    var minD = textEl.dataset.minDate || "";
+    var maxD = textEl.dataset.maxDate || "";
+    var seen = Object.create(null);
+    var clean = [];
+    (yms || []).forEach(function (ym) {
+      if (!/^\d{4}-\d{2}$/.test(ym) || seen[ym]) return;
+      var parts = ym.match(/^(\d{4})-(\d{2})$/);
+      var y = Number(parts[1]);
+      var m = Number(parts[2]);
+      if ((minD || maxD) && !monthIntersectsRange(y, m, minD, maxD)) return;
+      seen[ym] = true;
+      clean.push(ym);
+    });
+    clean.sort();
+    delete textEl.dataset.ym;
+    if (clean.length) {
+      textEl.dataset.yms = clean.join(",");
+      textEl.value = formatMonthsLabel(clean);
+      textEl.classList.add("has-value");
+    } else {
+      delete textEl.dataset.yms;
+      textEl.value = "";
+      textEl.classList.remove("has-value");
+    }
+    textEl.title = monthsFieldTitle(textEl, clean);
+    return clean;
   }
 
   function yearIntersectsRange(y, minD, maxD) {
@@ -225,6 +315,12 @@ window.initRecebimentosDash = function initRecebimentosDash() {
         renderCalPopover(minD, maxD);
         return;
       }
+      if (action === "clear") {
+        setSelectedMonths(calAnchor, []);
+        renderCalPopover(minD, maxD);
+        applyFilters();
+        return;
+      }
       if (action === "pick") {
         var ym = btn.getAttribute("data-ym") || "";
         var parts = ym.match(/^(\d{4})-(\d{2})$/);
@@ -232,10 +328,12 @@ window.initRecebimentosDash = function initRecebimentosDash() {
         var y = Number(parts[1]);
         var m = Number(parts[2]);
         if (!monthIntersectsRange(y, m, minD, maxD)) return;
-        calAnchor.dataset.ym = ym;
-        calAnchor.value = formatMonthLabel(ym);
-        calAnchor.classList.add("has-value");
-        closeCalPopover();
+        var current = selectedMonthYms(calAnchor);
+        var idx = current.indexOf(ym);
+        if (idx >= 0) current.splice(idx, 1);
+        else current.push(ym);
+        setSelectedMonths(calAnchor, current);
+        renderCalPopover(minD, maxD);
         applyFilters();
       }
     });
@@ -255,7 +353,9 @@ window.initRecebimentosDash = function initRecebimentosDash() {
 
   function renderCalPopover(minD, maxD) {
     var pop = ensureCalPopover();
-    var selected = selectedMonthYm(calAnchor);
+    var selectedList = selectedMonthYms(calAnchor);
+    var selected = Object.create(null);
+    for (var i = 0; i < selectedList.length; i += 1) selected[selectedList[i]] = true;
     var prevOk = yearIntersectsRange(calView.y - 1, minD, maxD);
     var nextOk = yearIntersectsRange(calView.y + 1, minD, maxD);
     var html =
@@ -273,14 +373,22 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     for (var m = 1; m <= 12; m += 1) {
       var ym = String(calView.y) + "-" + pad2(m);
       var disabled = !monthIntersectsRange(calView.y, m, minD, maxD);
-      var cls = "cal-month";
-      if (selected === ym) cls += " is-selected";
+      var on = !!selected[ym];
+      var cls = "cal-month" + (on ? " is-selected" : "");
       html +=
         '<button type="button" class="' + cls + '"' +
         ' data-cal-action="pick" data-ym="' + ym + '"' +
+        ' aria-pressed="' + (on ? "true" : "false") + '"' +
         (disabled ? " disabled" : "") + ">" + CAL_MONTHS_SHORT[m - 1] + "</button>";
     }
-    html += "</div>";
+    html +=
+      "</div>" +
+      '<div class="cal-foot">' +
+      '<span class="cal-hint">Clique para marcar vários</span>' +
+      '<button type="button" class="cal-clear" data-cal-action="clear"' +
+      (selectedList.length ? "" : " disabled") +
+      ">Limpar</button>" +
+      "</div>";
     pop.innerHTML = html;
   }
 
@@ -291,7 +399,7 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     var left = rect.left;
     if (left + 248 > window.innerWidth - 8) left = window.innerWidth - 256;
     if (left < 8) left = 8;
-    if (top + 230 > window.innerHeight - 8) top = Math.max(8, rect.top - 236);
+    if (top + 268 > window.innerHeight - 8) top = Math.max(8, rect.top - 274);
     calPopover.style.top = top + "px";
     calPopover.style.left = left + "px";
   }
@@ -302,8 +410,8 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     calAnchor = textEl;
     var minD = textEl.dataset.minDate || "";
     var maxD = textEl.dataset.maxDate || "";
-    var ym = selectedMonthYm(textEl);
-    var y = ym ? Number(ym.slice(0, 4)) : 0;
+    var yms = selectedMonthYms(textEl);
+    var y = yms.length ? Number(yms[yms.length - 1].slice(0, 4)) : 0;
     if (!y) {
       var ref = maxD || minD;
       y = ref ? Number(ref.slice(0, 4)) : new Date().getFullYear();
@@ -339,18 +447,16 @@ window.initRecebimentosDash = function initRecebimentosDash() {
 
   function setDateBounds(textEl, minD, maxD, hint) {
     if (!textEl) return;
-    textEl.title = hint || "Clique para selecionar o mês";
+    textEl.dataset.rangeHint = hint || "";
     if (minD) textEl.dataset.minDate = minD;
     else delete textEl.dataset.minDate;
     if (maxD) textEl.dataset.maxDate = maxD;
     else delete textEl.dataset.maxDate;
+    setSelectedMonths(textEl, selectedMonthYms(textEl));
   }
 
   function clearDateField(textEl) {
-    if (!textEl) return;
-    textEl.value = "";
-    delete textEl.dataset.ym;
-    textEl.classList.remove("has-value");
+    setSelectedMonths(textEl, []);
   }
 
   function parseMoney(raw) {
@@ -403,7 +509,6 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     if (!rows.length) return;
     var headers = [
       "NF",
-      "Serie",
       "Empresa",
       "Fornecedor",
       "Emissao",
@@ -419,12 +524,11 @@ window.initRecebimentosDash = function initRecebimentosDash() {
       lines.push(
         [
           r.nf || "",
-          r.serie || "",
           r.empresa || "",
           r.fornecedor || "",
           formatDateBR(r.dataEmissao),
           formatDateBR(r.dataEntrada),
-          r.cgo || "",
+          cgoLabel(r.cgo) || "",
           formatMoneyCsv(r.valor),
           r.situacao || "",
           r.sitConf || "",
@@ -436,9 +540,7 @@ window.initRecebimentosDash = function initRecebimentosDash() {
 
     var f = getFilters();
     var name = "notas-filtradas";
-    if (f.de && f.ate) name += "-" + f.de + "-a-" + f.ate;
-    else if (f.de) name += "-de-" + f.de;
-    else if (f.ate) name += "-ate-" + f.ate;
+    if (f.meses && f.meses.length) name += "-" + f.meses.join("_");
     name += ".csv";
 
     var blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
@@ -517,6 +619,11 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     return (i >= 0 ? s.slice(0, i) : s).trim();
   }
 
+  function isValorZerado(valor) {
+    var n = Number(valor);
+    return !Number.isFinite(n) || n === 0;
+  }
+
   /** Regras fixas: exclui C001/C038/R066/C034 e Rio Grande (exceto código 10). */
   function isBusinessExcluded(row) {
     var emp = empresaCode(row.empresa);
@@ -533,10 +640,16 @@ window.initRecebimentosDash = function initRecebimentosDash() {
   function applyBusinessRules(rows) {
     rawCount = rows.length;
     var kept = [];
+    var zeros = 0;
     for (var i = 0; i < rows.length; i++) {
+      if (isValorZerado(rows[i].valor)) {
+        zeros++;
+        continue;
+      }
       if (!isBusinessExcluded(rows[i])) kept.push(rows[i]);
     }
-    excludedCount = rawCount - kept.length;
+    zeroCount = zeros;
+    excludedCount = rawCount - kept.length - zeros;
     return kept;
   }
 
@@ -652,6 +765,7 @@ window.initRecebimentosDash = function initRecebimentosDash() {
   var mselGrupo = null;
   var mselEmpresa = null;
   var mselFornecedor = null;
+  var mselCgo = null;
 
   function closeAllMultiSelects(except) {
     for (var i = 0; i < multiSelects.length; i++) {
@@ -935,6 +1049,26 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     if (mselFornecedor) {
       mselFornecedor.setOptions(uniqueSorted(allRows.map(function (r) { return r.fornecedor; })));
     }
+    if (mselCgo) {
+      var cgoSet = Object.create(null);
+      var cgoLabels = {};
+      for (var ci = 0; ci < allRows.length; ci++) {
+        var cgoVal = cgoFiltroValor(allRows[ci].cgo);
+        cgoSet[cgoVal] = true;
+        if (!cgoLabels[cgoVal]) {
+          cgoLabels[cgoVal] = cgoVal === "__sem_cgo__" ? "Sem CGO" : cgoLabel(allRows[ci].cgo);
+        }
+      }
+      var cgoVals = Object.keys(cgoSet).sort(function (a, b) {
+        if (a === "__sem_cgo__") return 1;
+        if (b === "__sem_cgo__") return -1;
+        var na = Number(a);
+        var nb = Number(b);
+        if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+        return a.localeCompare(b, "pt-BR", { numeric: true });
+      });
+      mselCgo.setOptions(cgoVals, cgoLabels);
+    }
 
     var minD = "";
     var maxD = "";
@@ -952,25 +1086,27 @@ window.initRecebimentosDash = function initRecebimentosDash() {
   }
 
   function getFilters() {
-    var range = monthRange(selectedMonthYm(els.fMesEntrada));
     return {
-      de: range.de,
-      ate: range.ate,
+      meses: selectedMonthYms(els.fMesEntrada),
       situacao: mselSituacao ? mselSituacao.getValues() : [],
       grupo: mselGrupo ? mselGrupo.getValues() : [],
       empresa: mselEmpresa ? mselEmpresa.getValues() : [],
       fornecedor: mselFornecedor ? mselFornecedor.getValues() : [],
+      cgo: mselCgo ? mselCgo.getValues() : [],
     };
   }
 
   function matchFilters(r, f, opts) {
     opts = opts || {};
-    if (f.de && (!r.dataEntrada || r.dataEntrada < f.de)) return false;
-    if (f.ate && (!r.dataEntrada || r.dataEntrada > f.ate)) return false;
+    if (f.meses && f.meses.length) {
+      var ymRow = r.dataEntrada ? String(r.dataEntrada).slice(0, 7) : "";
+      if (f.meses.indexOf(ymRow) < 0) return false;
+    }
     if (!opts.ignoreSituacao && f.situacao && f.situacao.length && f.situacao.indexOf(r.situacao) < 0) return false;
     if (f.grupo && f.grupo.length && f.grupo.indexOf(segmentoEmpresa(r.empresa)) < 0) return false;
     if (f.empresa && f.empresa.length && f.empresa.indexOf(r.empresa) < 0) return false;
     if (f.fornecedor && f.fornecedor.length && f.fornecedor.indexOf(r.fornecedor) < 0) return false;
+    if (f.cgo && f.cgo.length && f.cgo.indexOf(cgoFiltroValor(r.cgo)) < 0) return false;
     return true;
   }
 
@@ -1365,6 +1501,10 @@ window.initRecebimentosDash = function initRecebimentosDash() {
       } else {
         cmp = String(a.nf || "").localeCompare(String(b.nf || ""), "pt-BR", { numeric: true });
       }
+    } else if (key === "cgo") {
+      va = cgoLabel(a.cgo);
+      vb = cgoLabel(b.cgo);
+      cmp = va.localeCompare(vb, "pt-BR", { numeric: true, sensitivity: "base" });
     } else {
       va = String(a[key] || "");
       vb = String(b[key] || "");
@@ -1432,7 +1572,6 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     var html =
       "<table><thead><tr>" +
       detailSortTh("nf", "NF", false) +
-      detailSortTh("serie", "Série", false) +
       detailSortTh("empresa", "Empresa", false) +
       detailSortTh("fornecedor", "Fornecedor", false) +
       detailSortTh("dataEmissao", "Emissão", false) +
@@ -1445,15 +1584,15 @@ window.initRecebimentosDash = function initRecebimentosDash() {
 
     for (var i = 0; i < slice.length; i++) {
       var r = slice[i];
+      var rotuloCgo = cgoLabel(r.cgo);
       html +=
         "<tr>" +
         "<td>" + esc(r.nf) + "</td>" +
-        "<td>" + esc(r.serie) + "</td>" +
         '<td class="truncate" title="' + esc(r.empresa) + '">' + esc(r.empresa) + "</td>" +
         '<td class="truncate" title="' + esc(r.fornecedor) + '">' + esc(r.fornecedor) + "</td>" +
         "<td>" + esc(formatDateBR(r.dataEmissao)) + "</td>" +
         "<td>" + esc(formatDateBR(r.dataEntrada)) + "</td>" +
-        "<td>" + esc(r.cgo || "—") + "</td>" +
+        "<td" + (rotuloCgo ? ' title="' + esc(rotuloCgo) + '"' : "") + ">" + esc(rotuloCgo || "—") + "</td>" +
         '<td class="num">' + formatMoney(r.valor) + "</td>" +
         '<td><span class="tag ' + tagClass(r.situacao) + '">' + esc(r.situacao || "—") + "</span></td>" +
         "<td>" + esc(r.sitConf || "—") + "</td>" +
@@ -1527,7 +1666,9 @@ window.initRecebimentosDash = function initRecebimentosDash() {
         sourceLabel +
         " · −" +
         formatBR(excludedCount) +
-        " excl.",
+        " excl. · −" +
+        formatBR(zeroCount) +
+        " zeradas",
       "ok"
     );
     populateFilterOptions();
@@ -1620,6 +1761,7 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     if (mselGrupo) mselGrupo.clear();
     if (mselEmpresa) mselEmpresa.clear();
     if (mselFornecedor) mselFornecedor.clear();
+    if (mselCgo) mselCgo.clear();
     closeAllMultiSelects();
     populateFilterOptions();
     applyFilters();
@@ -1651,6 +1793,14 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     searchable: true,
     alignEnd: true,
     panelMinWidth: 360,
+    onChange: applyFilters,
+  });
+  mselCgo = createMultiSelect(els.fCgo, {
+    placeholder: "Todos",
+    plural: "selecionados",
+    searchable: true,
+    alignEnd: true,
+    panelMinWidth: 420,
     onChange: applyFilters,
   });
 

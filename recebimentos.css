@@ -93,12 +93,7 @@
 #view-receb .filters {
   display: grid;
   overflow: visible;
-  grid-template-columns:
-    minmax(0, 0.95fr)
-    minmax(0, 0.95fr)
-    minmax(0, 0.85fr)
-    minmax(0, 1.1fr)
-    minmax(0, 1.3fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
   align-items: end;
@@ -293,6 +288,9 @@
   min-width: 0;
   padding-right: 36px;
   cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 #view-receb .date-picker-btn {
@@ -415,6 +413,37 @@
 
 #rb-date-popover .cal-month:disabled {
   opacity: 0.28;
+  cursor: not-allowed;
+}
+
+#rb-date-popover .cal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+#rb-date-popover .cal-hint {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+#rb-date-popover .cal-clear {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+#rb-date-popover .cal-clear:disabled {
+  opacity: 0.35;
   cursor: not-allowed;
 }
 
@@ -663,6 +692,19 @@
   background: var(--bg);
   -webkit-overflow-scrolling: touch;
   margin-top: 4px;
+}
+
+#view-receb #rb-detalhe table {
+  font-size: 11px;
+}
+
+#view-receb #rb-detalhe th,
+#view-receb #rb-detalhe td {
+  padding: 6px 8px;
+}
+
+#view-receb #rb-detalhe th {
+  font-size: 10px;
 }
 
 #view-receb table {

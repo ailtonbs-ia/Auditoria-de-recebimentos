@@ -131,6 +131,8 @@ const PAINEL_EXCL_EMP = { C001: true, C038: true, R066: true, C034: true };
 const RIO_GRANDE_NAME = "RIO GRANDE COMERCIO DE CARNE";
 const RIO_GRANDE_KEEP_CODE = "10";
 let PAINEL_ROWS = [];
+let CHAVES_VALOR_ZERO = new Set();
+let ZERO_VALOR_APLICADO = false;
 let PAINEL_READY = false;
 let PAINEL_LOADING = false;
 let PAINEL_TXT_PROMISE = null;
@@ -588,32 +590,99 @@ function parsePainelDate(raw) {
   return "";
 }
 
+function parsePainelMoney(raw) {
+  if (raw == null || raw === "") return 0;
+  let s = String(raw).trim();
+  if (!s) return 0;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  const n = Number(s);
+  return Number.isFinite(n) ? n : 0;
+}
+
 function parsePainelCsv(text) {
+  const zeradas = new Set();
+  const positivas = new Set();
+  const finish = (rows) => {
+    positivas.forEach((c) => zeradas.delete(c));
+    CHAVES_VALOR_ZERO = zeradas;
+    return rows;
+  };
   const lines = String(text).replace(/^\uFEFF/, "").split(/\r?\n/);
-  if (!lines.length) return [];
+  if (!lines.length) return finish([]);
   const header = lines[0].split(";");
   const idx = {};
   for (let i = 0; i < header.length; i++) idx[header[i].trim()] = i;
+  const headerLen = header.length;
+  const fornIdx = idx.FORNECEDOR;
   const col = (parts, name) => {
     const j = idx[name];
     return j == null ? "" : String(parts[j] != null ? parts[j] : "").trim();
+  };
+  const alignParts = (parts) => {
+    const extra = parts.length - headerLen;
+    if (extra <= 0 || fornIdx == null) return parts;
+    return parts.slice(0, fornIdx).concat(
+      [parts.slice(fornIdx, fornIdx + extra + 1).join(";")],
+      parts.slice(fornIdx + extra + 1)
+    );
   };
   const rows = [];
   for (let li = 1; li < lines.length; li++) {
     const line = lines[li];
     if (!line || !line.trim()) continue;
-    const parts = line.split(";");
+    const parts = alignParts(line.split(";"));
+    const chave = col(parts, "CHAVE_ACESSO") || col(parts, "NFECHAVEACESSO");
+    const valor = parsePainelMoney(col(parts, "VALOR_TOTAL") || col(parts, "VLRTOTALNF"));
+    if (valor === 0) {
+      if (chave) zeradas.add(chave);
+      continue;
+    }
+    if (chave) positivas.add(chave);
     const row = {
       empresa: col(parts, "EMPRESA"),
       fornecedor: col(parts, "FORNECEDOR"),
       dataEntrada: parsePainelDate(col(parts, "DATA_ENTRADA")),
-      chave: col(parts, "CHAVE_ACESSO"),
+      chave,
     };
     if (isPainelBusinessExcluded(row)) continue;
     if (!row.chave || !row.dataEntrada) continue;
     rows.push(row);
   }
-  return rows;
+  return finish(rows);
+}
+
+function aplicarNotasValorZerado() {
+  if (ZERO_VALOR_APLICADO || !DATA || !PAINEL_READY) return;
+  ZERO_VALOR_APLICADO = true;
+  if (!CHAVES_VALOR_ZERO.size) return;
+  const keep = (arr) => (arr || []).filter((r) => {
+    const c = String((r && r.chave) || "").trim();
+    return !c || !CHAVES_VALOR_ZERO.has(c);
+  });
+  DATA.lancamentos = keep(DATA.lancamentos);
+  DATA.inconsistencias = keep(DATA.inconsistencias);
+  DATA.operacional = keep(DATA.operacional);
+  DATA.nfs = keep(DATA.nfs);
+  if (DATA.timelines) {
+    Object.keys(DATA.timelines).forEach((id) => {
+      const i = id.indexOf("|");
+      const chave = i >= 0 ? id.slice(i + 1) : "";
+      if (chave && CHAVES_VALOR_ZERO.has(chave)) delete DATA.timelines[id];
+    });
+  }
+  const ops = DATA.operacional || [];
+  const inc = DATA.inconsistencias || [];
+  const nfsEntrada = (DATA.lancamentos || []).length;
+  const nfInc = new Set(inc.map((r) => r.nf_id)).size;
+  const t = DATA.totais || (DATA.totais = {});
+  t.nfs_entrada = nfsEntrada;
+  t.itens_inconsistentes = inc.length;
+  t.nfs_inconsistentes = nfInc;
+  t.operacionais = ops.length;
+  t.exclusoes_nf = ops.filter((r) => r.tipo === "exclusao_nf").length;
+  t.exclusoes_produto = ops.filter((r) => r.tipo === "exclusao_produto").length;
+  t.alteracoes_fiscais = ops.filter((r) => r.tipo === "alteracao_fiscal").length;
+  t.taxa_nfs = nfsEntrada ? Math.round((nfInc / nfsEntrada) * 10000) / 100 : 0;
 }
 
 function chaveAuditoria(r) {
@@ -655,11 +724,13 @@ async function loadPainel() {
   } catch (err) {
     console.error("Painel (cruzamento):", err);
     PAINEL_ROWS = [];
+    CHAVES_VALOR_ZERO = new Set();
     PAINEL_READY = false;
   } finally {
     PAINEL_LOADING = false;
+    if (PAINEL_READY) aplicarNotasValorZerado();
     fillDatas();
-    if (DATA && TAB === "central") renderDiaCentral();
+    if (DATA && TAB !== "receb" && TAB !== "inc" && TAB !== "fluxo") render();
   }
 }
 
@@ -1916,6 +1987,7 @@ function fillDatas() {
 
 function boot(data) {
   DATA = data;
+  aplicarNotasValorZerado();
   (DATA.inconsistencias || []).sort((a, b) => String(b.iso || "").localeCompare(String(a.iso || "")));
   (DATA.operacional || []).sort((a, b) => String(b.iso || "").localeCompare(String(a.iso || "")));
   (DATA.nfs || []).sort((a, b) => String(b.iso || "").localeCompare(String(a.iso || "")));

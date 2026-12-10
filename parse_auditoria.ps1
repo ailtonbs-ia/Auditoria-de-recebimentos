@@ -231,6 +231,26 @@ function Ler-ListaEmpresas([string]$dir) {
   return @{ nro = $byNro; loja = $byLoja; cobertura = $cobertura; arquivo = $src.Name }
 }
 
+function Ler-ListaCgos {
+  $src = Find-ListaXlsx "*CGO*.xlsx"
+  $mapa = @{}
+  if (-not $src) {
+    Write-Host "Lista de CGO's .xlsx nao encontrada na pasta Bases."
+    return @{ mapa = $mapa; arquivo = "" }
+  }
+  foreach ($cells in (Read-XlsxRows $src.FullName)) {
+    $cod = $(if ($cells.ContainsKey("A")) { [string]$cells.A } else { "" }).Trim()
+    $nome = $(if ($cells.ContainsKey("B")) { [string]$cells.B } else { "" }).Trim()
+    if (-not $cod -or (Fold $cod) -eq "cod") { continue }
+    if ($cod.EndsWith(".0") -and $cod.Substring(0, $cod.Length - 2) -match "^\d+$") {
+      $cod = $cod.Substring(0, $cod.Length - 2)
+    }
+    $mapa[$cod] = $(if ($nome) { $nome } else { $cod })
+  }
+  Write-Host ("CGOs na planilha {0}: {1}" -f $src.Name, $mapa.Count)
+  return @{ mapa = $mapa; arquivo = $src.Name }
+}
+
 function Info-Empresa([string]$nro, [string]$loja) {
   $n = Norm-Codigo $nro
   if ($n -and $script:empresasNro.ContainsKey($n)) { return $script:empresasNro[$n] }
@@ -494,6 +514,8 @@ $script:usuariosMap = $listaUsuarios.mapa
 $listaEmpresas = Ler-ListaEmpresas $base
 $script:empresasNro = $listaEmpresas.nro
 $script:empresasLoja = $listaEmpresas.loja
+$listaCgos = Ler-ListaCgos
+$script:cgosMap = $listaCgos.mapa
 
 $nfs = @{}
 $produtosNf = @{}
@@ -804,6 +826,7 @@ $payload = @{
   arquivo = $(if ($nLotes) { "{0} ({1} lotes)" -f $txt.Name, $nLotes } else { $txt.Name })
   usuarios_arquivo = $listaUsuarios.arquivo
   empresas_arquivo = $listaEmpresas.arquivo
+  cgos_arquivo = $listaCgos.arquivo
   periodo = @{ inicio = $(if ($datas) { $datas[0] } else { "" }); fim = $(if ($datas) { $datas[-1] } else { "" }) }
   totais = @{
     eventos = $totalEventos
@@ -831,6 +854,7 @@ $payload = @{
   }
   empresas = $script:empresasNro
   empresas_loja = $empresasLojaOut
+  cgos = $script:cgosMap
   cobertura = $listaEmpresas.cobertura
   rankings = @{
     lojas = $rankingLoja
@@ -890,6 +914,11 @@ To-Json $payload $sbJson
 $json = $sbJson.ToString()
 [System.IO.File]::WriteAllText((Join-Path $base "dados.json"), $json, [System.Text.UTF8Encoding]::new($false))
 [System.IO.File]::WriteAllText((Join-Path $base "dados.js"), ("window.AUDITORIA = " + $json + ";`n"), [System.Text.UTF8Encoding]::new($false))
+$sbCgos = New-Object System.Text.StringBuilder
+[void]$sbCgos.Append("window.CGO_NOMES = ")
+To-Json $script:cgosMap $sbCgos
+[void]$sbCgos.Append(";`n")
+[System.IO.File]::WriteAllText((Join-Path $base "cgos.js"), $sbCgos.ToString(), [System.Text.UTF8Encoding]::new($false))
 Write-Host ("Eventos={0} | NFs entrada={1} | NFs inconsistentes={2} | Itens={3}" -f $payload.totais.eventos, $payload.totais.nfs_entrada, $payload.totais.nfs_inconsistentes, $payload.totais.itens_inconsistentes)
 foreach ($t in $tiposArr) { Write-Host ("  {0}: {1}" -f $t.id, $t.qtd) }
 $nfsCentral = @($lancamentos | Where-Object { $_.usuario_eh_central }).Count

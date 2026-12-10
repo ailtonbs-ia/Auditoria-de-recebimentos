@@ -35,6 +35,7 @@ TXT_CANDIDATES = [
 ]
 OUT_JSON = BASE / "dados.json"
 OUT_JS = BASE / "dados.js"
+OUT_CGOS_JS = BASE / "cgos.js"
 OUT_PAINEL_JS = BASE / "painel.js"
 PAINEL_DEST = BASES_DIR / "Painel de Controle de Recebimentos.txt"
 PAINEL_HEADER = (
@@ -784,6 +785,24 @@ def load_empresas(_base: Path | None = None) -> tuple[dict[str, dict], dict[str,
     return by_nro, by_loja, cobertura, src.name
 
 
+def load_cgos() -> tuple[dict[str, str], str]:
+    src = find_xlsx("*CGO*.xlsx")
+    if not src:
+        print("Lista de CGO's .xlsx nao encontrada na pasta Bases.")
+        return {}, ""
+    mapa: dict[str, str] = {}
+    for cells in read_xlsx_rows(src):
+        cod = (cells.get("A") or "").strip()
+        nome = (cells.get("B") or "").strip()
+        if not cod or fold(cod) == "cod":
+            continue
+        if cod.endswith(".0") and cod[:-2].isdigit():
+            cod = cod[:-2]
+        mapa[cod] = nome or cod
+    print(f"CGOs na planilha {src.name}: {len(mapa)}")
+    return mapa, src.name
+
+
 def info_empresa(nro: str, loja: str, by_nro: dict[str, dict], by_loja: dict[str, dict]) -> dict:
     n = norm_codigo(nro)
     if n and n in by_nro:
@@ -843,6 +862,7 @@ def carimbar_empresa(rec: dict, by_nro: dict[str, dict], by_loja: dict[str, dict
 def parse(path: Path) -> dict:
     usuarios_mapa, equipe, usuarios_arquivo = load_usuarios()
     empresas_nro, empresas_loja, cobertura, empresas_arquivo = load_empresas()
+    cgos, cgos_arquivo = load_cgos()
     nfs: dict[str, dict] = {}
     produtos_por_nf: dict[str, dict[str, str]] = defaultdict(dict)
     volume_lojas: dict[str, int] = defaultdict(int)
@@ -1219,6 +1239,7 @@ def parse(path: Path) -> dict:
         "arquivo": path.name,
         "usuarios_arquivo": usuarios_arquivo,
         "empresas_arquivo": empresas_arquivo,
+        "cgos_arquivo": cgos_arquivo,
         "periodo": {"inicio": datas[0] if datas else "", "fim": datas[-1] if datas else ""},
         "totais": {
             "eventos": total_eventos,
@@ -1247,6 +1268,7 @@ def parse(path: Path) -> dict:
         },
         "empresas": empresas_nro,
         "empresas_loja": {k: {"nroempresa": v["nroempresa"], "loja": v["loja"], "segmento": v["segmento"]} for k, v in empresas_loja.items()},
+        "cgos": cgos,
         "cobertura": cobertura,
         "rankings": {
             "lojas": ranking_loja[:15],
@@ -1290,7 +1312,11 @@ def main() -> int:
         "window.AUDITORIA = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n",
         encoding="utf-8",
     )
-    print(f"Gerado {OUT_JSON.name} e {OUT_JS.name}")
+    OUT_CGOS_JS.write_text(
+        "window.CGO_NOMES = " + json.dumps(payload.get("cgos") or {}, ensure_ascii=False, separators=(",", ":")) + ";\n",
+        encoding="utf-8",
+    )
+    print(f"Gerado {OUT_JSON.name}, {OUT_JS.name} e {OUT_CGOS_JS.name}")
     return 0
 
 
