@@ -97,7 +97,7 @@ function fmtDateTime(iso) {
 }
 
 function metaLabel(data) {
-  const p = (data && data.periodo) || {};
+  const p = PAINEL_PERIODO || {};
   const parts = [];
   if (p.inicio && p.fim && p.inicio !== p.fim) parts.push(`Periodo ${fmtData(p.inicio)} a ${fmtData(p.fim)}`);
   else if (p.inicio || p.fim) parts.push(`Periodo ${fmtData(p.inicio || p.fim)}`);
@@ -131,6 +131,8 @@ const PAINEL_EXCL_EMP = { C001: true, C038: true, R066: true, C034: true };
 const RIO_GRANDE_NAME = "RIO GRANDE COMERCIO DE CARNE";
 const RIO_GRANDE_KEEP_CODE = "10";
 let PAINEL_ROWS = [];
+/** Menor e maior DTAENTRADA / DATA_ENTRADA do arquivo do painel (yyyy-mm-dd). */
+let PAINEL_PERIODO = { inicio: "", fim: "" };
 let CHAVES_VALOR_ZERO = new Set();
 let ZERO_VALOR_APLICADO = false;
 let PAINEL_READY = false;
@@ -599,7 +601,14 @@ function parsePainelMoney(raw) {
   return Number.isFinite(n) ? n : 0;
 }
 
+function notePainelPeriodo(iso) {
+  if (!iso) return;
+  if (!PAINEL_PERIODO.inicio || iso < PAINEL_PERIODO.inicio) PAINEL_PERIODO.inicio = iso;
+  if (!PAINEL_PERIODO.fim || iso > PAINEL_PERIODO.fim) PAINEL_PERIODO.fim = iso;
+}
+
 function parsePainelCsv(text) {
+  PAINEL_PERIODO = { inicio: "", fim: "" };
   const zeradas = new Set();
   const positivas = new Set();
   const finish = (rows) => {
@@ -633,6 +642,8 @@ function parsePainelCsv(text) {
     const parts = alignParts(line.split(";"));
     const chave = col(parts, "CHAVE_ACESSO") || col(parts, "NFECHAVEACESSO");
     const valor = parsePainelMoney(col(parts, "VALOR_TOTAL") || col(parts, "VLRTOTALNF"));
+    const dataEntrada = parsePainelDate(col(parts, "DATA_ENTRADA") || col(parts, "DTAENTRADA"));
+    notePainelPeriodo(dataEntrada);
     if (valor === 0) {
       if (chave) zeradas.add(chave);
       continue;
@@ -641,7 +652,7 @@ function parsePainelCsv(text) {
     const row = {
       empresa: col(parts, "EMPRESA"),
       fornecedor: col(parts, "FORNECEDOR"),
-      dataEntrada: parsePainelDate(col(parts, "DATA_ENTRADA")),
+      dataEntrada,
       chave,
     };
     if (isPainelBusinessExcluded(row)) continue;
@@ -729,6 +740,7 @@ async function loadPainel() {
   } finally {
     PAINEL_LOADING = false;
     if (PAINEL_READY) aplicarNotasValorZerado();
+    if (DATA && $("meta")) $("meta").textContent = metaLabel(DATA);
     fillDatas();
     if (DATA && TAB !== "receb" && TAB !== "inc" && TAB !== "fluxo") render();
   }
