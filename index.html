@@ -6,6 +6,7 @@
   <title>Fribal | Central de Recebimentos de Notas</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="recebimentos.css" />
+  <link rel="stylesheet" href="resumo.css" />
 </head>
 <body class="tab-receb">
   <svg class="fluxo-sprite" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -49,6 +50,7 @@
 
   <nav class="tabs">
     <button class="tab active" data-tab="receb">Controle de Recebimentos</button>
+    <button class="tab" data-tab="resumo">Resumo CD</button>
     <button class="tab" data-tab="ops">Operacional</button>
     <button class="tab" data-tab="inc">Inconsistencias</button>
     <button class="tab" data-tab="fluxo">Fluxo</button>
@@ -301,6 +303,104 @@
       </div>
     </section>
 
+    <section id="view-resumo" class="hidden">
+      <div class="rs-page" id="rs-print-root">
+        <header class="rs-head">
+          <div class="rs-head-copy">
+            <div class="lbl">Resumo Gerencial - Notas pendentes de tratativa do CD COMCARNE</div>
+          </div>
+          <div class="rs-actions no-print">
+            <button type="button" class="ghost" id="rs-btnClear">Limpar filtros</button>
+            <button type="button" class="ghost primary" id="rs-btnPrint" title="Abrir previa A4 do PDF para aprovar e baixar">Gerar PDF</button>
+          </div>
+        </header>
+
+        <article class="card sec no-print" id="rs-filtros">
+          <div class="sec-head">
+            <div class="lbl">Filtros</div>
+          </div>
+          <div class="filters rs-filters">
+            <div class="field">
+              <label for="rs-fMes-btn">Meses de entrada</label>
+              <div id="rs-fMes" class="msel"></div>
+            </div>
+            <div class="field">
+              <label for="rs-fGrupo-btn">Grupo</label>
+              <div id="rs-fGrupo" class="msel"></div>
+            </div>
+            <div class="field">
+              <label for="rs-fSituacao-btn">Situacao</label>
+              <div id="rs-fSituacao" class="msel"></div>
+            </div>
+            <div class="field">
+              <label for="rs-fEmpresa-btn">Empresa / loja</label>
+              <div id="rs-fEmpresa" class="msel"></div>
+            </div>
+          </div>
+        </article>
+
+        <div class="load-banner" id="rs-loadBanner">
+          <div>
+            <strong>Nao foi possivel ler a Base automaticamente.</strong>
+            <div class="caption" style="margin-top:4px">
+              Rode <code>parse_auditoria.ps1</code> para gerar o <code>painel.js</code> ou abra a aba Controle de Recebimentos e carregue o arquivo.
+            </div>
+          </div>
+        </div>
+
+        <div class="kpis rs-kpis" id="rs-kpiGrid"></div>
+        <p class="muted count-line" id="rs-caption">Aguardando dados…</p>
+
+        <article class="card sec rs-meses-panel" id="rs-meses">
+          <div class="rs-meses-head">
+            <div>
+              <div class="lbl">Resumo por mes</div>
+              <p class="hint">Entrada das notas 331-COMCARNE no periodo</p>
+            </div>
+          </div>
+          <div class="table-scroll" id="rs-mesesTableWrap"></div>
+        </article>
+
+        <div class="grid-2 grid-paired">
+          <article class="card sec" id="rs-funil">
+            <div class="lbl">Por situacao</div>
+            <p class="hint">Funil operacional do fornecedor 331</p>
+            <div class="bars" id="rs-funilBars"></div>
+          </article>
+          <article class="card sec" id="rs-grupos">
+            <div class="lbl">Por grupo</div>
+            <p class="hint">Segmento das unidades</p>
+            <div class="bars" id="rs-grupoBars"></div>
+          </article>
+        </div>
+
+        <article class="card sec" id="rs-tops">
+          <div class="lbl">Top 5 lojas por situacao</div>
+          <p class="hint">Maiores volumes de notas em cada etapa</p>
+          <div class="rs-top-grid" id="rs-topGrid"></div>
+        </article>
+
+        <article class="card sec no-print" id="rs-analitico">
+          <div class="sec-head">
+            <div class="sec-head-copy">
+              <div class="lbl">Visao analitica</div>
+              <p class="hint" id="rs-analiticoCaption">Notas do recorte atual (inclui filtro de situacao) para analise e exportacao</p>
+            </div>
+            <button type="button" class="ghost" id="rs-btnExportExcel" disabled title="Baixar todas as notas do filtro atual para abrir no Excel">Exportar Excel</button>
+          </div>
+          <div class="table-scroll" id="rs-analiticoTableWrap"></div>
+          <div class="pager">
+            <div id="rs-analiticoPagerInfo">—</div>
+            <div class="pager-actions">
+              <button type="button" class="ghost" id="rs-btnPrevPage">Anterior</button>
+              <button type="button" class="ghost" id="rs-btnNextPage">Proxima</button>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
     <section id="view-fluxo" class="hidden">
       <div class="fluxo-head">
         <div>
@@ -473,10 +573,29 @@
     <p class="credit">Desenvolvido por Ailton Borges</p>
   </footer>
 
+  <div id="rs-pdf-preview" class="rs-pdf-preview" hidden>
+    <div class="rs-pdf-preview-panel">
+      <header class="rs-pdf-preview-head">
+        <div>
+          <strong>Previa do PDF</strong>
+          <span class="muted">A4 retrato · tudo em 1 pagina</span>
+        </div>
+        <div class="rs-pdf-preview-actions">
+          <button type="button" class="ghost" id="rs-pdfPreviewClose">Fechar</button>
+          <button type="button" class="ghost primary" id="rs-pdfPreviewDownload">Baixar PDF</button>
+        </div>
+      </header>
+      <div class="rs-pdf-preview-pages" id="rs-pdfPreviewPages"></div>
+    </div>
+  </div>
+
+  <script src="vendor/html2canvas.min.js"></script>
+  <script src="vendor/jspdf.umd.min.js"></script>
   <script src="dados.js" charset="utf-8"></script>
   <script src="cgos.js" charset="utf-8"></script>
   <script src="app.js" charset="utf-8"></script>
   <script src="recebimentos.js" charset="utf-8"></script>
+  <script src="resumo.js" charset="utf-8"></script>
   <script src="pendencias.js" charset="utf-8"></script>
 </body>
 </html>

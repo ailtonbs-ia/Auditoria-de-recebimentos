@@ -914,9 +914,10 @@ tr.clickable { cursor: pointer; }
     border-radius: 0;
   }
   table { width: 100%; min-width: 0; }
-  table thead { display: none; }
-  table tbody { display: block; }
-  table tr {
+  /* Cards mobile: nao aplicar no Resumo CD (mantem tabela compacta) */
+  body:not(.tab-resumo) table thead { display: none; }
+  body:not(.tab-resumo) table tbody { display: block; }
+  body:not(.tab-resumo) table tr {
     display: block;
     background: var(--bg-2);
     border: 1px solid var(--line);
@@ -924,8 +925,8 @@ tr.clickable { cursor: pointer; }
     margin-bottom: 10px;
     padding: 10px 12px;
   }
-  table tr:hover td { background: transparent; }
-  table td {
+  body:not(.tab-resumo) table tr:hover td { background: transparent; }
+  body:not(.tab-resumo) table td {
     display: grid;
     grid-template-columns: minmax(96px, 34%) minmax(0, 1fr);
     gap: 8px;
@@ -936,8 +937,8 @@ tr.clickable { cursor: pointer; }
     border-bottom: 1px solid var(--line);
     padding: 7px 0;
   }
-  table td:last-child { border-bottom: 0; }
-  table td::before {
+  body:not(.tab-resumo) table td:last-child { border-bottom: 0; }
+  body:not(.tab-resumo) table td::before {
     content: attr(data-label);
     color: var(--muted);
     font-size: 10px;
@@ -946,12 +947,45 @@ tr.clickable { cursor: pointer; }
     text-transform: uppercase;
     padding-top: 2px;
   }
-  table tr.empty td {
+  body:not(.tab-resumo) table tr.empty td {
     display: block;
     border: 0;
     padding: 8px 0;
   }
-  table tr.empty td::before { content: none; }
+  body:not(.tab-resumo) table tr.empty td::before { content: none; }
+
+  body.tab-resumo #view-resumo table {
+    display: table !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+  body.tab-resumo #view-resumo table thead {
+    display: table-header-group !important;
+  }
+  body.tab-resumo #view-resumo table tbody {
+    display: table-row-group !important;
+  }
+  body.tab-resumo #view-resumo table tr {
+    display: table-row !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  body.tab-resumo #view-resumo table th,
+  body.tab-resumo #view-resumo table td {
+    display: table-cell !important;
+    width: auto !important;
+    grid-template-columns: none !important;
+    white-space: nowrap !important;
+    overflow-wrap: normal !important;
+  }
+  body.tab-resumo #view-resumo table td::before,
+  body.tab-resumo #view-resumo table th::before {
+    content: none !important;
+    display: none !important;
+  }
   .msg { max-width: none; }
   .badge { white-space: normal; }
 }

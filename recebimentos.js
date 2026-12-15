@@ -516,7 +516,6 @@ window.initRecebimentosDash = function initRecebimentosDash() {
       "CGO",
       "Valor",
       "Situacao",
-      "Conferencia",
     ];
     var lines = [headers.join(";")];
     for (var i = 0; i < rows.length; i += 1) {
@@ -531,7 +530,6 @@ window.initRecebimentosDash = function initRecebimentosDash() {
           cgoLabel(r.cgo) || "",
           formatMoneyCsv(r.valor),
           r.situacao || "",
-          r.sitConf || "",
         ]
           .map(csvEscape)
           .join(";")
@@ -602,6 +600,7 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     if (s === "XML") return "amber";
     if (s === "RECEBIMENTO") return "blue";
     if (s === "CONFERENCIA" || s === "CONFERÊNCIA") return "purple";
+    if (s === "NOTA LIBERADA") return "teal";
     return "gray";
   }
 
@@ -1205,8 +1204,8 @@ window.initRecebimentosDash = function initRecebimentosDash() {
       { key: "RECEBIDA", cls: "good" },
       { key: "XML", cls: "warn" },
       { key: "RECEBIMENTO", cls: "info" },
-      { key: "CONFERENCIA", cls: "" },
-      { key: "NOTA LIBERADA", cls: "" },
+      { key: "CONFERENCIA", cls: "purple" },
+      { key: "NOTA LIBERADA", cls: "teal" },
     ];
 
     for (var s = 0; s < sitMeta.length; s++) {
@@ -1579,7 +1578,6 @@ window.initRecebimentosDash = function initRecebimentosDash() {
       detailSortTh("cgo", "CGO", false) +
       detailSortTh("valor", "Valor", true) +
       detailSortTh("situacao", "Situação", false) +
-      detailSortTh("sitConf", "Conferência", false) +
       "</tr></thead><tbody>";
 
     for (var i = 0; i < slice.length; i++) {
@@ -1595,7 +1593,6 @@ window.initRecebimentosDash = function initRecebimentosDash() {
         "<td" + (rotuloCgo ? ' title="' + esc(rotuloCgo) + '"' : "") + ">" + esc(rotuloCgo || "—") + "</td>" +
         '<td class="num">' + formatMoney(r.valor) + "</td>" +
         '<td><span class="tag ' + tagClass(r.situacao) + '">' + esc(r.situacao || "—") + "</span></td>" +
-        "<td>" + esc(r.sitConf || "—") + "</td>" +
         "</tr>";
     }
     html += "</tbody></table>";

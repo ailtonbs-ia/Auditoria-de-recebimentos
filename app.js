@@ -742,7 +742,7 @@ async function loadPainel() {
     if (PAINEL_READY) aplicarNotasValorZerado();
     if (DATA && $("meta")) $("meta").textContent = metaLabel(DATA);
     fillDatas();
-    if (DATA && TAB !== "receb" && TAB !== "inc" && TAB !== "fluxo") render();
+    if (DATA && TAB !== "receb" && TAB !== "inc" && TAB !== "fluxo" && TAB !== "resumo") render();
   }
 }
 
@@ -1863,15 +1863,18 @@ function setFluxoRunning(on) {
 function setTab(tab) {
   closeAllMsel();
   TAB = tab;
-  const standalone = tab === "fluxo" || tab === "receb" || tab === "inc";
+  const standalone = tab === "fluxo" || tab === "receb" || tab === "inc" || tab === "resumo";
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   $("view-inc").classList.toggle("hidden", tab !== "inc");
   $("view-ops").classList.toggle("hidden", tab !== "ops");
   $("view-receb").classList.toggle("hidden", tab !== "receb");
   $("view-fluxo").classList.toggle("hidden", tab !== "fluxo");
+  const viewResumo = $("view-resumo");
+  if (viewResumo) viewResumo.classList.toggle("hidden", tab !== "resumo");
   $("filters").classList.toggle("hidden", standalone);
   $("kpis").classList.toggle("hidden", standalone);
   document.body.classList.toggle("tab-receb", tab === "receb");
+  document.body.classList.toggle("tab-resumo", tab === "resumo");
   const diaEl = $("dia-central");
   if (diaEl) diaEl.classList.toggle("hidden", tab !== "central");
   if (standalone) {
@@ -1880,6 +1883,9 @@ function setTab(tab) {
     setFluxoRunning(tab === "fluxo");
     if (tab === "receb" && typeof window.initRecebimentosDash === "function") {
       window.initRecebimentosDash();
+    }
+    if (tab === "resumo" && typeof window.initResumoDash === "function") {
+      window.initResumoDash();
     }
     if (tab === "inc" && typeof window.initPendenciasDash === "function") {
       window.initPendenciasDash();
@@ -1899,7 +1905,7 @@ function goHome() {
 }
 
 function render() {
-  if (!DATA || TAB === "fluxo" || TAB === "receb" || TAB === "inc") return;
+  if (!DATA || TAB === "fluxo" || TAB === "receb" || TAB === "inc" || TAB === "resumo") return;
   renderDiaCentral();
   renderKpis();
   renderOpsTable(filteredOps());
