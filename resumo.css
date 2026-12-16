@@ -1007,8 +1007,9 @@
   body.tab-resumo #view-ops,
   body.tab-resumo #view-inc,
   body.tab-resumo #view-fluxo,
-  body.tab-resumo #rs-analitico,
-  body.tab-resumo #rs-loadBanner {
+  body.tab-resumo #rs-loadBanner,
+  body.tab-resumo #rs-analitico #rs-btnExportExcel,
+  body.tab-resumo #rs-analitico .pager-actions {
     display: none !important;
   }
 
@@ -1020,7 +1021,9 @@
   body.tab-resumo #view-resumo,
   body.tab-resumo #view-resumo *,
   body.tab-resumo #rs-filtros,
-  body.tab-resumo #rs-filtros * {
+  body.tab-resumo #rs-filtros *,
+  body.tab-resumo #rs-analitico,
+  body.tab-resumo #rs-analitico * {
     visibility: visible !important;
   }
 
@@ -1030,7 +1033,8 @@
     position: relative !important;
   }
 
-  body.tab-resumo #rs-filtros {
+  body.tab-resumo #rs-filtros,
+  body.tab-resumo #rs-analitico {
     display: block !important;
   }
 
@@ -1140,6 +1144,12 @@
   body.tab-resumo #view-resumo .table-scroll {
     overflow: visible !important;
     max-height: none !important;
+  }
+
+  /* Visao analitica: corta como na tela para caber no A4 */
+  body.tab-resumo #view-resumo #rs-analitico .table-scroll {
+    overflow: hidden !important;
+    max-height: 420px !important;
   }
 
   body.tab-resumo #view-resumo .rs-kpis .card.good .val,
