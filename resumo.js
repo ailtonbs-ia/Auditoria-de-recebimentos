@@ -9,6 +9,7 @@ window.initResumoDash = function initResumoDash() {
   var DATA_PATH = "Bases/Painel de Controle de Recebimentos.txt";
   var SIT_ORDER = ["XML", "RECEBIMENTO", "CONFERENCIA", "NOTA LIBERADA"];
   var SIT_KEEP = { XML: true, RECEBIMENTO: true, CONFERENCIA: true, "NOTA LIBERADA": true };
+  var ATRASO_DIAS = 4;
   var PAGE_SIZE = 40;
   var EXCLUDED_EMPRESA_CODES = { C001: true, C038: true, R066: true, C034: true };
   var SEGMENTO_LABEL = {
@@ -42,6 +43,7 @@ window.initResumoDash = function initResumoDash() {
     empresa: [],
   };
   var page = 0;
+  var atrasoModalRows = [];
 
   var els = {
     loadBanner: document.getElementById("rs-loadBanner"),
@@ -50,6 +52,7 @@ window.initResumoDash = function initResumoDash() {
     funilBars: document.getElementById("rs-funilBars"),
     grupoBars: document.getElementById("rs-grupoBars"),
     topGrid: document.getElementById("rs-topGrid"),
+    atrasadasGrid: document.getElementById("rs-atrasadasGrid"),
     mesesTableWrap: document.getElementById("rs-mesesTableWrap"),
     analiticoCaption: document.getElementById("rs-analiticoCaption"),
     analiticoTableWrap: document.getElementById("rs-analiticoTableWrap"),
@@ -63,6 +66,12 @@ window.initResumoDash = function initResumoDash() {
     fEmpresa: document.getElementById("rs-fEmpresa"),
     btnPrint: document.getElementById("rs-btnPrint"),
     btnClear: document.getElementById("rs-btnClear"),
+    atrasoModal: document.getElementById("rs-atraso-modal"),
+    atrasoModalTitle: document.getElementById("rs-atrasoModalTitle"),
+    atrasoModalSub: document.getElementById("rs-atrasoModalSub"),
+    atrasoModalBody: document.getElementById("rs-atrasoModalBody"),
+    atrasoModalClose: document.getElementById("rs-atrasoModalClose"),
+    atrasoModalExport: document.getElementById("rs-atrasoModalExport"),
   };
 
   var mselMes = null;
@@ -105,6 +114,26 @@ window.initResumoDash = function initResumoDash() {
   function formatDateBR(iso) {
     if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || "—";
     return iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4);
+  }
+
+  function daysSinceEmissao(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+    var then = new Date(iso + "T00:00:00");
+    if (isNaN(then)) return null;
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.max(0, Math.round((today - then) / 86400000));
+  }
+
+  function currentMonthYm() {
+    var now = new Date();
+    var y = now.getFullYear();
+    var m = String(now.getMonth() + 1).padStart(2, "0");
+    return y + "-" + m;
+  }
+
+  function isEmissaoMesAtual(iso) {
+    return !!iso && iso.slice(0, 7) === currentMonthYm();
   }
 
   function formatMonthLabel(ym) {
@@ -244,9 +273,17 @@ window.initResumoDash = function initResumoDash() {
   function parseCsv(text) {
     var lines = String(text).replace(/^\uFEFF/, "").split(/\r?\n/);
     if (!lines.length) return [];
+    function painelColNameLocal(raw) {
+      if (typeof painelColName === "function") return painelColName(raw);
+      return String(raw || "").replace(/^\uFEFF/, "").trim().toUpperCase().replace(/(?:\s*\*+)+$/, "").trim();
+    }
+
     var header = lines[0].split(";");
     var idx = {};
-    for (var i = 0; i < header.length; i++) idx[header[i].trim()] = i;
+    for (var i = 0; i < header.length; i++) {
+      var name = painelColNameLocal(header[i]);
+      if (name && idx[name] == null) idx[name] = i;
+    }
     var headerLen = header.length;
     var fornIdx = idx.FORNECEDOR;
 
@@ -575,6 +612,31 @@ window.initResumoDash = function initResumoDash() {
       .slice(0, limit || 5);
   }
 
+  function atrasadasBySituacao(rows, situacao, limit) {
+    var map = Object.create(null);
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r.situacao !== situacao) continue;
+      if (!isEmissaoMesAtual(r.dataEmissao)) continue;
+      var dias = daysSinceEmissao(r.dataEmissao);
+      if (dias == null || dias <= ATRASO_DIAS) continue;
+      var emp = r.empresa || "(sem loja)";
+      if (!map[emp]) map[emp] = { empresa: emp, count: 0, valor: 0, maxDias: 0 };
+      map[emp].count += 1;
+      map[emp].valor += r.valor;
+      if (dias > map[emp].maxDias) map[emp].maxDias = dias;
+    }
+    return Object.keys(map)
+      .map(function (k) { return map[k]; })
+      .sort(function (a, b) {
+        if (b.maxDias !== a.maxDias) return b.maxDias - a.maxDias;
+        if (b.count !== a.count) return b.count - a.count;
+        if (b.valor !== a.valor) return b.valor - a.valor;
+        return a.empresa.localeCompare(b.empresa, "pt-BR");
+      })
+      .slice(0, limit || 5);
+  }
+
   function empresasForGrupos(grupos) {
     var emps = uniqueSorted(all331.map(function (r) { return r.empresa; }));
     if (!grupos || !grupos.length) return emps;
@@ -847,6 +909,219 @@ window.initResumoDash = function initResumoDash() {
     els.topGrid.innerHTML = html;
   }
 
+  function isNotaAtrasada(r, situacao, empresa) {
+    if (!r) return false;
+    if (situacao && r.situacao !== situacao) return false;
+    if (empresa != null && (r.empresa || "(sem loja)") !== empresa) return false;
+    if (!isEmissaoMesAtual(r.dataEmissao)) return false;
+    var dias = daysSinceEmissao(r.dataEmissao);
+    return dias != null && dias > ATRASO_DIAS;
+  }
+
+  function notasAtrasadasDaLoja(rows, situacao, empresa) {
+    var out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!isNotaAtrasada(r, situacao, empresa)) continue;
+      out.push(r);
+    }
+    return out.sort(function (a, b) {
+      var da = daysSinceEmissao(a.dataEmissao) || 0;
+      var db = daysSinceEmissao(b.dataEmissao) || 0;
+      if (db !== da) return db - da;
+      if (b.valor !== a.valor) return b.valor - a.valor;
+      return String(a.nf || "").localeCompare(String(b.nf || ""), "pt-BR");
+    });
+  }
+
+  function closeAtrasoModal() {
+    if (!els.atrasoModal) return;
+    els.atrasoModal.hidden = true;
+    atrasoModalRows = [];
+    if (els.atrasoModalExport) els.atrasoModalExport.disabled = true;
+  }
+
+  function renderAtrasoModalBody(rows) {
+    if (!els.atrasoModalBody) return;
+    if (!rows.length) {
+      els.atrasoModalBody.innerHTML =
+        '<div class="empty">Nenhuma nota atrasada para este recorte.</div>';
+      return;
+    }
+
+    var totalValor = 0;
+    var maxDias = 0;
+    for (var i = 0; i < rows.length; i++) {
+      totalValor += rows[i].valor || 0;
+      var d = daysSinceEmissao(rows[i].dataEmissao) || 0;
+      if (d > maxDias) maxDias = d;
+    }
+
+    var html =
+      '<div class="rs-atraso-modal-meta">' +
+      "<span><strong>" + formatBR(rows.length) + "</strong> notas</span>" +
+      "<span>Total <strong>" + formatMoney(totalValor) + "</strong></span>" +
+      "<span>Maior atraso <strong>" + formatBR(maxDias) + "d</strong></span>" +
+      "</div>" +
+      '<table class="rs-table"><thead><tr>' +
+      "<th>NF</th><th>Serie</th><th>Fornecedor</th><th>Emissao</th>" +
+      '<th class="num">Dias</th><th>Entrada</th><th>CGO</th>' +
+      '<th class="num">Valor</th>' +
+      "</tr></thead><tbody>";
+
+    for (var j = 0; j < rows.length; j++) {
+      var r = rows[j];
+      var dias = daysSinceEmissao(r.dataEmissao);
+      html +=
+        "<tr>" +
+        "<td>" + esc(r.nf || "—") + "</td>" +
+        "<td>" + esc(r.serie || "—") + "</td>" +
+        '<td class="truncate" title="' + esc(r.fornecedor || "") + '">' +
+        esc(r.fornecedor || "—") +
+        "</td>" +
+        "<td>" + esc(formatDateBR(r.dataEmissao)) + "</td>" +
+        '<td class="rs-atraso-dias">' +
+        (dias == null ? "—" : formatBR(dias) + "d") +
+        "</td>" +
+        "<td>" + esc(formatDateBR(r.dataEntrada)) + "</td>" +
+        "<td>" + esc(r.cgo || "—") + "</td>" +
+        '<td class="num">' + esc(formatMoney(r.valor)) + "</td>" +
+        "</tr>";
+    }
+    html += "</tbody></table>";
+    els.atrasoModalBody.innerHTML = html;
+  }
+
+  function openAtrasoModal(situacao, empresa) {
+    if (!els.atrasoModal) return;
+    var rows = notasAtrasadasDaLoja(filtered, situacao, empresa);
+    atrasoModalRows = rows;
+
+    var loja = lojaShortLabel(empresa) || empresa || "Loja";
+    var sit = sitLabel(situacao) || situacao || "Situacao";
+    if (els.atrasoModalTitle) {
+      els.atrasoModalTitle.textContent = loja + " · " + sit;
+    }
+    if (els.atrasoModalSub) {
+      els.atrasoModalSub.textContent =
+        "Emissao do mes atual · atraso > " + ATRASO_DIAS + " dias";
+    }
+    renderAtrasoModalBody(rows);
+    if (els.atrasoModalExport) els.atrasoModalExport.disabled = !rows.length;
+    els.atrasoModal.hidden = false;
+    if (els.atrasoModalClose) els.atrasoModalClose.focus();
+  }
+
+  function exportAtrasoModalExcel() {
+    var rows = atrasoModalRows || [];
+    if (!rows.length) return;
+    var headers = [
+      "NF",
+      "Serie",
+      "Empresa",
+      "Grupo",
+      "Fornecedor",
+      "Emissao",
+      "Dias atraso",
+      "Entrada",
+      "CGO",
+      "Valor",
+      "Situacao",
+    ];
+    var lines = [headers.join(";")];
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var seg = segmentoEmpresa(r.empresa);
+      var dias = daysSinceEmissao(r.dataEmissao);
+      lines.push(
+        [
+          r.nf || "",
+          r.serie || "",
+          r.empresa || "",
+          seg ? segmentoLabel(seg) : "",
+          r.fornecedor || "",
+          formatDateBR(r.dataEmissao),
+          dias == null ? "" : String(dias),
+          formatDateBR(r.dataEntrada),
+          r.cgo || "",
+          formatMoneyCsv(r.valor),
+          r.situacao || "",
+        ]
+          .map(csvEscape)
+          .join(";")
+      );
+    }
+
+    var sit = rows[0] && rows[0].situacao ? sitLabel(rows[0].situacao) : "atrasadas";
+    var emp = rows[0] && rows[0].empresa ? lojaShortLabel(rows[0].empresa) : "loja";
+    var name =
+      "resumo-atrasadas-" +
+      String(sit || "sit").replace(/\s+/g, "-").toLowerCase() +
+      "-" +
+      String(emp || "loja").replace(/\s+/g, "-").toLowerCase() +
+      ".csv";
+
+    var blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  function renderLojasAtrasadas(rows) {
+    if (!els.atrasadasGrid) return;
+    var html = "";
+    SIT_ORDER.forEach(function (sit) {
+      var top = atrasadasBySituacao(rows, sit, 5);
+      var totalAtrasadas = 0;
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        if (isNotaAtrasada(r, sit)) totalAtrasadas += 1;
+      }
+      html +=
+        '<div class="rs-top-card">' +
+        '<div class="rs-top-head">' +
+        '<div class="lbl sit-' + sitKpiClass(sit) + '">' + esc(sitLabel(sit)) + "</div>" +
+        '<div class="rs-top-total">' + formatBR(totalAtrasadas) + " atrasadas</div>" +
+        "</div>";
+      if (!top.length) {
+        html += '<div class="empty">Sem lojas atrasadas nesta situacao.</div>';
+      } else {
+        html += '<ol class="rs-top-list rs-atrasadas-list">';
+        top.forEach(function (item, idx) {
+          var empAttr = esc(item.empresa);
+          var sitAttr = esc(sit);
+          html +=
+            "<li>" +
+            '<span class="rs-top-rank">' + (idx + 1) + "</span>" +
+            '<span class="rs-top-loja" title="' + empAttr + '">' +
+            esc(lojaShortLabel(item.empresa)) +
+            "</span>" +
+            '<button type="button" class="rs-atraso-link rs-top-count" data-atraso-open="1" data-emp="' +
+            empAttr +
+            '" data-sit="' +
+            sitAttr +
+            '" title="Ver notas analiticas">' +
+            formatBR(item.count) +
+            "</button>" +
+            '<span class="rs-atraso-dias" title="Maior atraso">' + formatBR(item.maxDias) + "d</span>" +
+            '<button type="button" class="rs-atraso-link rs-top-valor" data-atraso-open="1" data-emp="' +
+            empAttr +
+            '" data-sit="' +
+            sitAttr +
+            '" title="Ver notas analiticas">' +
+            formatMoney(item.valor) +
+            "</button>" +
+            "</li>";
+        });
+        html += "</ol>";
+      }
+      html += "</div>";
+    });
+    els.atrasadasGrid.innerHTML = html;
+  }
+
   function renderMeses(rows) {
     if (!els.mesesTableWrap) return;
     var byMes = Object.create(null);
@@ -1085,8 +1360,9 @@ window.initResumoDash = function initResumoDash() {
   }
 
   function applyFilters() {
+    closeAtrasoModal();
     var f = getFilters();
-    // Situacao filtra TOTAL + analitico; funil/grupos/top/meses e cards de
+    // Situacao filtra kpi + analitico; funil/grupos/top/meses e cards de
     // etapa mantem a visao geral do fluxo (ignoram situacao).
     filtered = all331.filter(function (r) {
       return matchFilters(r, f, { ignoreSituacao: true });
@@ -1099,6 +1375,7 @@ window.initResumoDash = function initResumoDash() {
     renderFunil(filtered);
     renderGrupos(filtered);
     renderTopLojas(filtered);
+    renderLojasAtrasadas(filtered);
     renderMeses(filtered);
     renderAnalitico();
 
@@ -1130,12 +1407,14 @@ window.initResumoDash = function initResumoDash() {
 
   function onLoadError(msg) {
     state.loaded = false;
+    closeAtrasoModal();
     if (els.loadBanner) els.loadBanner.classList.add("show");
     els.kpiGrid.innerHTML = "";
     els.caption.textContent = msg || "Sem dados";
     els.funilBars.innerHTML = '<div class="empty">Sem dados.</div>';
     els.grupoBars.innerHTML = "";
     if (els.topGrid) els.topGrid.innerHTML = "";
+    if (els.atrasadasGrid) els.atrasadasGrid.innerHTML = "";
     if (els.mesesTableWrap) els.mesesTableWrap.innerHTML = "";
     if (els.analiticoTableWrap) {
       els.analiticoTableWrap.innerHTML = '<div class="empty">Sem dados.</div>';
@@ -1339,13 +1618,18 @@ window.initResumoDash = function initResumoDash() {
       "#rs-pdf-stage #view-resumo .rs-kpis .card .sub{padding-top:2px!important;font-size:10px!important}" +
       "#rs-pdf-stage #view-resumo .count-line{margin:0!important;font-size:11px!important}" +
       "#rs-pdf-stage #view-resumo .grid-2,#rs-pdf-stage #view-resumo .rs-top-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}" +
+      "#rs-pdf-stage #view-resumo #rs-atrasadas .rs-top-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px}" +
       "#rs-pdf-stage #view-resumo .rs-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px}" +
       "#rs-pdf-stage #view-resumo .msel-btn{min-height:30px!important;padding:6px 8px!important;font-size:12px!important}" +
-      "#rs-pdf-stage #view-resumo #rs-meses.rs-meses-panel{padding:8px 10px!important}" +
-      "#rs-pdf-stage #view-resumo #rs-meses .rs-meses-head{margin-bottom:6px!important;padding-bottom:6px!important}" +
+      "#rs-pdf-stage #view-resumo .rs-meses-panel{padding:8px 10px!important}" +
+      "#rs-pdf-stage #view-resumo .rs-meses-panel .rs-meses-head{margin-bottom:6px!important;padding-bottom:6px!important}" +
       "#rs-pdf-stage #view-resumo .rs-top-card{padding:8px 10px!important}" +
+      "#rs-pdf-stage #view-resumo #rs-atrasadas .rs-top-card{padding:6px 8px!important}" +
       "#rs-pdf-stage #view-resumo .rs-top-list{gap:3px!important}" +
+      "#rs-pdf-stage #view-resumo #rs-atrasadas .rs-top-list{gap:2px!important}" +
       "#rs-pdf-stage #view-resumo .rs-top-list li{font-size:11px!important}" +
+      "#rs-pdf-stage #view-resumo .rs-atrasadas-list li{grid-template-columns:18px minmax(0,1fr) 24px 30px 78px!important;gap:3px!important;font-size:10px!important}" +
+      "#rs-pdf-stage #view-resumo .rs-atraso-dias{color:#f0b429!important;font-size:10px!important;font-weight:700!important}" +
       "#rs-pdf-stage #view-resumo .funil-row .funil-line{font-size:11px!important}" +
       "#rs-pdf-stage #view-resumo .track{height:5px!important;margin-top:3px!important}" +
       "#rs-pdf-stage #view-resumo .table-scroll{overflow:visible!important;max-height:none!important}" +
@@ -1522,6 +1806,28 @@ window.initResumoDash = function initResumoDash() {
       renderAnalitico();
     });
   }
+  if (els.atrasadasGrid) {
+    els.atrasadasGrid.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest("[data-atraso-open]") : null;
+      if (!btn || !els.atrasadasGrid.contains(btn)) return;
+      openAtrasoModal(btn.getAttribute("data-sit") || "", btn.getAttribute("data-emp") || "");
+    });
+  }
+  if (els.atrasoModalClose) {
+    els.atrasoModalClose.addEventListener("click", closeAtrasoModal);
+  }
+  if (els.atrasoModalExport) {
+    els.atrasoModalExport.addEventListener("click", exportAtrasoModalExcel);
+  }
+  if (els.atrasoModal) {
+    els.atrasoModal.addEventListener("click", function (e) {
+      if (e.target === els.atrasoModal) closeAtrasoModal();
+    });
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (els.atrasoModal && !els.atrasoModal.hidden) closeAtrasoModal();
+  });
 
   function onGrupoChange() {
     if (mselEmpresa) {

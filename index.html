@@ -361,6 +361,26 @@
           <div class="table-scroll" id="rs-mesesTableWrap"></div>
         </article>
 
+        <article class="card sec rs-atrasadas-panel" id="rs-atrasadas">
+          <div class="rs-atrasadas-head">
+            <div>
+              <div class="lbl">Lojas atrasadas (&gt; 4 dias)</div>
+              <p class="hint">Somente emissao do mes atual, ha mais de 4 dias, nas etapas XML, Recebimento, Conferencia e Nota liberada</p>
+            </div>
+          </div>
+          <div class="rs-top-grid" id="rs-atrasadasGrid"></div>
+        </article>
+
+        <article class="card sec rs-meses-panel" id="rs-tops">
+          <div class="rs-meses-head">
+            <div>
+              <div class="lbl">Top 5 lojas por situacao</div>
+              <p class="hint">Maiores volumes de notas em cada etapa</p>
+            </div>
+          </div>
+          <div class="rs-top-grid" id="rs-topGrid"></div>
+        </article>
+
         <div class="grid-2 grid-paired">
           <article class="card sec" id="rs-funil">
             <div class="lbl">Por situacao</div>
@@ -373,12 +393,6 @@
             <div class="bars" id="rs-grupoBars"></div>
           </article>
         </div>
-
-        <article class="card sec" id="rs-tops">
-          <div class="lbl">Top 5 lojas por situacao</div>
-          <p class="hint">Maiores volumes de notas em cada etapa</p>
-          <div class="rs-top-grid" id="rs-topGrid"></div>
-        </article>
 
         <article class="card sec no-print" id="rs-analitico">
           <div class="sec-head">
@@ -586,6 +600,22 @@
         </div>
       </header>
       <div class="rs-pdf-preview-pages" id="rs-pdfPreviewPages"></div>
+    </div>
+  </div>
+
+  <div id="rs-atraso-modal" class="rs-atraso-modal" hidden>
+    <div class="rs-atraso-modal-panel" role="dialog" aria-modal="true" aria-labelledby="rs-atrasoModalTitle">
+      <header class="rs-atraso-modal-head">
+        <div>
+          <strong id="rs-atrasoModalTitle">Notas atrasadas</strong>
+          <span class="muted" id="rs-atrasoModalSub"></span>
+        </div>
+        <div class="rs-atraso-modal-actions">
+          <button type="button" class="ghost" id="rs-atrasoModalExport" disabled>Exportar Excel</button>
+          <button type="button" class="ghost" id="rs-atrasoModalClose">Fechar</button>
+        </div>
+      </header>
+      <div class="rs-atraso-modal-body" id="rs-atrasoModalBody"></div>
     </div>
   </div>
 

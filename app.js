@@ -582,6 +582,16 @@ function decodePainelText(buffer) {
   return asUtf;
 }
 
+/** O ERP as vezes marca a coluna com " **" (ex.: DTAEMISSAO **). */
+function painelColName(raw) {
+  return String(raw || "")
+    .replace(/^\uFEFF/, "")
+    .trim()
+    .toUpperCase()
+    .replace(/(?:\s*\*+)+$/, "")
+    .trim();
+}
+
 function parsePainelDate(raw) {
   const s = String(raw || "").trim();
   if (!s) return "";
@@ -620,7 +630,10 @@ function parsePainelCsv(text) {
   if (!lines.length) return finish([]);
   const header = lines[0].split(";");
   const idx = {};
-  for (let i = 0; i < header.length; i++) idx[header[i].trim()] = i;
+  for (let i = 0; i < header.length; i++) {
+    const name = painelColName(header[i]);
+    if (name && idx[name] == null) idx[name] = i;
+  }
   const headerLen = header.length;
   const fornIdx = idx.FORNECEDOR;
   const col = (parts, name) => {

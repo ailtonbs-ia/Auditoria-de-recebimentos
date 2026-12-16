@@ -319,8 +319,8 @@
   padding-top: 10px;
 }
 
-/* Destaque: Resumo por mes */
-#view-resumo #rs-meses.rs-meses-panel {
+/* Destaque: Resumo por mes / Top 5 */
+#view-resumo .rs-meses-panel {
   padding: 16px 18px 14px;
   border-color: rgba(227, 27, 35, 0.28);
   background:
@@ -328,7 +328,7 @@
   box-shadow: 0 0 0 1px rgba(227, 27, 35, 0.08);
 }
 
-#view-resumo #rs-meses .rs-meses-head {
+#view-resumo .rs-meses-panel .rs-meses-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -338,15 +338,19 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-#view-resumo #rs-meses .rs-meses-head .lbl {
+#view-resumo .rs-meses-panel .rs-meses-head .lbl {
   font-size: 13px;
   letter-spacing: 0.06em;
   color: var(--text);
 }
 
-#view-resumo #rs-meses .rs-meses-head .hint {
+#view-resumo .rs-meses-panel .rs-meses-head .hint {
   margin-top: 6px;
   font-size: 13px;
+}
+
+#view-resumo #rs-tops .rs-top-grid {
+  margin-top: 0;
 }
 
 #view-resumo #rs-meses .rs-meses-table {
@@ -494,6 +498,46 @@
   margin-top: 10px;
 }
 
+/* Destaque: Lojas atrasadas */
+#view-resumo #rs-atrasadas.rs-atrasadas-panel {
+  padding: 16px 18px 14px;
+  border-color: rgba(240, 180, 41, 0.42);
+  border-left: 4px solid #f0b429;
+  background:
+    linear-gradient(180deg, rgba(240, 180, 41, 0.14) 0%, rgba(240, 180, 41, 0.04) 38%, var(--bg-2) 100%);
+  box-shadow:
+    0 0 0 1px rgba(240, 180, 41, 0.12),
+    0 10px 28px rgba(0, 0, 0, 0.18);
+}
+
+#view-resumo #rs-atrasadas .rs-atrasadas-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(240, 180, 41, 0.22);
+}
+
+#view-resumo #rs-atrasadas .rs-atrasadas-head .lbl {
+  font-size: 14px;
+  letter-spacing: 0.07em;
+  color: #f0b429;
+}
+
+#view-resumo #rs-atrasadas .rs-atrasadas-head .hint {
+  margin-top: 6px;
+  font-size: 13px;
+  color: rgba(242, 243, 245, 0.78);
+}
+
+#view-resumo #rs-atrasadas .rs-top-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 0;
+}
+
 #view-resumo .rs-top-card {
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -502,12 +546,23 @@
   min-width: 0;
 }
 
+#view-resumo #rs-atrasadas .rs-top-card {
+  padding: 8px 10px;
+  border-color: rgba(240, 180, 41, 0.18);
+  background: rgba(0, 0, 0, 0.18);
+}
+
 #view-resumo .rs-top-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 8px;
+}
+
+#view-resumo #rs-atrasadas .rs-top-head {
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 #view-resumo .rs-top-head .lbl.sit-good { color: #3ecf8e; }
@@ -532,12 +587,21 @@
   gap: 6px;
 }
 
+#view-resumo #rs-atrasadas .rs-top-list {
+  gap: 3px;
+}
+
 #view-resumo .rs-top-list li {
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) 40px 128px;
   gap: 8px;
   align-items: center;
   font-size: 12px;
+}
+
+#view-resumo #rs-atrasadas .rs-top-list li {
+  gap: 4px;
+  font-size: 11px;
 }
 
 #view-resumo .rs-top-rank {
@@ -573,6 +637,181 @@
   font-weight: 700;
 }
 
+#view-resumo .rs-atrasadas-list li {
+  grid-template-columns: 20px minmax(0, 1fr) 28px 34px 88px;
+}
+
+#view-resumo #rs-atrasadas .rs-top-rank {
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
+}
+
+#view-resumo #rs-atrasadas .rs-top-total {
+  font-size: 10px;
+}
+
+#view-resumo .rs-atraso-dias {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #f0b429;
+}
+
+#view-resumo #rs-atrasadas .rs-atraso-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.28);
+  line-height: 1.2;
+}
+
+#view-resumo #rs-atrasadas .rs-atraso-link.rs-top-count {
+  color: var(--text);
+  font-weight: 700;
+}
+
+#view-resumo #rs-atrasadas .rs-atraso-link.rs-top-valor {
+  color: var(--muted);
+}
+
+#view-resumo #rs-atrasadas .rs-atraso-link:hover,
+#view-resumo #rs-atrasadas .rs-atraso-link:focus-visible {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  outline: none;
+}
+
+.rs-atraso-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.rs-atraso-modal[hidden] {
+  display: none !important;
+}
+
+.rs-atraso-modal-panel {
+  width: min(980px, 100%);
+  max-height: min(86vh, 820px);
+  background: #1a1c21;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.rs-atraso-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.rs-atraso-modal-head strong {
+  display: block;
+  font-size: 14px;
+}
+
+.rs-atraso-modal-head .muted {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+}
+
+.rs-atraso-modal-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rs-atraso-modal-body {
+  overflow: auto;
+  padding: 12px 16px 16px;
+}
+
+.rs-atraso-modal-body .empty {
+  padding: 18px 4px;
+}
+
+.rs-atraso-modal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rs-atraso-modal-meta strong {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.rs-atraso-modal .rs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.rs-atraso-modal .rs-table th,
+.rs-atraso-modal .rs-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.rs-atraso-modal .rs-table th {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  position: sticky;
+  top: 0;
+  background: #1a1c21;
+  z-index: 1;
+}
+
+.rs-atraso-modal .rs-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rs-atraso-modal .rs-table .truncate {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rs-atraso-modal .rs-atraso-dias {
+  color: #f0b429;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
 #view-resumo .load-banner {
   display: none;
   align-items: flex-start;
@@ -587,10 +826,17 @@
   display: flex;
 }
 
+@media (max-width: 1100px) {
+  #view-resumo #rs-atrasadas .rs-top-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 960px) {
   #view-resumo .rs-filters,
   #view-resumo .grid-2,
-  #view-resumo .rs-top-grid {
+  #view-resumo .rs-top-grid,
+  #view-resumo #rs-atrasadas .rs-top-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -784,6 +1030,25 @@
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 
+  body.tab-resumo #view-resumo #rs-atrasadas .rs-top-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  body.tab-resumo #view-resumo #rs-atrasadas .rs-top-card {
+    padding: 6px 8px !important;
+  }
+
+  body.tab-resumo #view-resumo #rs-atrasadas .rs-top-list {
+    gap: 2px !important;
+  }
+
+  body.tab-resumo #view-resumo #rs-atrasadas .rs-atrasadas-list li {
+    grid-template-columns: 18px minmax(0, 1fr) 24px 30px 78px !important;
+    gap: 3px !important;
+    font-size: 10px !important;
+  }
+
   body.tab-resumo #view-resumo .rs-kpis {
     grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
   }
@@ -863,6 +1128,7 @@
   }
 
   body.tab-resumo #rs-tops,
+  body.tab-resumo #rs-atrasadas,
   body.tab-resumo #rs-meses,
   body.tab-resumo #rs-funil,
   body.tab-resumo #rs-grupos {
@@ -870,15 +1136,40 @@
     page-break-inside: avoid;
   }
 
-  body.tab-resumo #view-resumo #rs-meses.rs-meses-panel {
+  body.tab-resumo #view-resumo .rs-atraso-dias {
+    color: #f0b429 !important;
+  }
+
+  body.tab-resumo #view-resumo .rs-meses-panel {
     background:
       linear-gradient(180deg, rgba(227, 27, 35, 0.08) 0%, rgba(227, 27, 35, 0.02) 42%, #181a1f 100%) !important;
     border: 1px solid rgba(227, 27, 35, 0.28) !important;
     box-shadow: none !important;
   }
 
-  body.tab-resumo #view-resumo #rs-meses .rs-meses-head {
+  body.tab-resumo #view-resumo .rs-meses-panel .rs-meses-head {
     border-bottom-color: rgba(255, 255, 255, 0.06) !important;
+  }
+
+  body.tab-resumo #view-resumo #rs-atrasadas.rs-atrasadas-panel {
+    background:
+      linear-gradient(180deg, rgba(240, 180, 41, 0.14) 0%, rgba(240, 180, 41, 0.04) 38%, #181a1f 100%) !important;
+    border: 1px solid rgba(240, 180, 41, 0.42) !important;
+    border-left: 4px solid #f0b429 !important;
+    box-shadow: none !important;
+  }
+
+  body.tab-resumo #view-resumo #rs-atrasadas .rs-atrasadas-head {
+    border-bottom-color: rgba(240, 180, 41, 0.22) !important;
+  }
+
+  body.tab-resumo #view-resumo #rs-atrasadas .rs-atrasadas-head .lbl {
+    color: #f0b429 !important;
+  }
+
+  body.tab-resumo #view-resumo #rs-atrasadas .rs-top-card {
+    border-color: rgba(240, 180, 41, 0.18) !important;
+    background: rgba(0, 0, 0, 0.18) !important;
   }
 
   body.tab-resumo #view-resumo #rs-meses .rs-meses-table .rs-total-row td {

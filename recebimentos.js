@@ -678,10 +678,16 @@ window.initRecebimentosDash = function initRecebimentosDash() {
   function parseCsv(text) {
     var lines = String(text).replace(/^\uFEFF/, "").split(/\r?\n/);
     if (!lines.length) return [];
+    function painelColNameLocal(raw) {
+      if (typeof painelColName === "function") return painelColName(raw);
+      return String(raw || "").replace(/^\uFEFF/, "").trim().toUpperCase().replace(/(?:\s*\*+)+$/, "").trim();
+    }
+
     var header = lines[0].split(";");
     var idx = {};
     for (var i = 0; i < header.length; i++) {
-      idx[header[i].trim()] = i;
+      var name = painelColNameLocal(header[i]);
+      if (name && idx[name] == null) idx[name] = i;
     }
     var headerLen = header.length;
     var fornIdx = idx["FORNECEDOR"];
