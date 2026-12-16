@@ -1618,16 +1618,17 @@ window.initResumoDash = function initResumoDash() {
       "#rs-pdf-stage #view-resumo .rs-kpis .card .sub{padding-top:2px!important;font-size:10px!important}" +
       "#rs-pdf-stage #view-resumo .count-line{margin:0!important;font-size:11px!important}" +
       "#rs-pdf-stage #view-resumo .grid-2,#rs-pdf-stage #view-resumo .rs-top-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}" +
-      "#rs-pdf-stage #view-resumo #rs-atrasadas .rs-top-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px}" +
+      "#rs-pdf-stage #view-resumo #rs-atrasadas .rs-top-grid,#rs-pdf-stage #view-resumo #rs-tops .rs-top-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px}" +
       "#rs-pdf-stage #view-resumo .rs-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px}" +
       "#rs-pdf-stage #view-resumo .msel-btn{min-height:30px!important;padding:6px 8px!important;font-size:12px!important}" +
       "#rs-pdf-stage #view-resumo .rs-meses-panel{padding:8px 10px!important}" +
       "#rs-pdf-stage #view-resumo .rs-meses-panel .rs-meses-head{margin-bottom:6px!important;padding-bottom:6px!important}" +
       "#rs-pdf-stage #view-resumo .rs-top-card{padding:8px 10px!important}" +
-      "#rs-pdf-stage #view-resumo #rs-atrasadas .rs-top-card{padding:6px 8px!important}" +
+      "#rs-pdf-stage #view-resumo #rs-atrasadas .rs-top-card,#rs-pdf-stage #view-resumo #rs-tops .rs-top-card{padding:6px 8px!important}" +
       "#rs-pdf-stage #view-resumo .rs-top-list{gap:3px!important}" +
-      "#rs-pdf-stage #view-resumo #rs-atrasadas .rs-top-list{gap:2px!important}" +
+      "#rs-pdf-stage #view-resumo #rs-atrasadas .rs-top-list,#rs-pdf-stage #view-resumo #rs-tops .rs-top-list{gap:2px!important}" +
       "#rs-pdf-stage #view-resumo .rs-top-list li{font-size:11px!important}" +
+      "#rs-pdf-stage #view-resumo #rs-tops .rs-top-list li{grid-template-columns:18px minmax(0,1fr) 24px 78px!important;gap:3px!important;font-size:10px!important}" +
       "#rs-pdf-stage #view-resumo .rs-atrasadas-list li{grid-template-columns:18px minmax(0,1fr) 24px 30px 78px!important;gap:3px!important;font-size:10px!important}" +
       "#rs-pdf-stage #view-resumo .rs-atraso-dias{color:#f0b429!important;font-size:10px!important;font-weight:700!important}" +
       "#rs-pdf-stage #view-resumo .funil-row .funil-line{font-size:11px!important}" +

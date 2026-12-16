@@ -350,7 +350,38 @@
 }
 
 #view-resumo #rs-tops .rs-top-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
   margin-top: 0;
+}
+
+#view-resumo #rs-tops .rs-top-card {
+  padding: 8px 10px;
+}
+
+#view-resumo #rs-tops .rs-top-head {
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+#view-resumo #rs-tops .rs-top-total {
+  font-size: 10px;
+}
+
+#view-resumo #rs-tops .rs-top-list {
+  gap: 3px;
+}
+
+#view-resumo #rs-tops .rs-top-list li {
+  grid-template-columns: 20px minmax(0, 1fr) 28px 88px;
+  gap: 4px;
+  font-size: 11px;
+}
+
+#view-resumo #rs-tops .rs-top-rank {
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
 }
 
 #view-resumo #rs-meses .rs-meses-table {
@@ -827,7 +858,8 @@
 }
 
 @media (max-width: 1100px) {
-  #view-resumo #rs-atrasadas .rs-top-grid {
+  #view-resumo #rs-atrasadas .rs-top-grid,
+  #view-resumo #rs-tops .rs-top-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -836,7 +868,8 @@
   #view-resumo .rs-filters,
   #view-resumo .grid-2,
   #view-resumo .rs-top-grid,
-  #view-resumo #rs-atrasadas .rs-top-grid {
+  #view-resumo #rs-atrasadas .rs-top-grid,
+  #view-resumo #rs-tops .rs-top-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -1030,21 +1063,30 @@
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 
-  body.tab-resumo #view-resumo #rs-atrasadas .rs-top-grid {
+  body.tab-resumo #view-resumo #rs-atrasadas .rs-top-grid,
+  body.tab-resumo #view-resumo #rs-tops .rs-top-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     gap: 6px !important;
   }
 
-  body.tab-resumo #view-resumo #rs-atrasadas .rs-top-card {
+  body.tab-resumo #view-resumo #rs-atrasadas .rs-top-card,
+  body.tab-resumo #view-resumo #rs-tops .rs-top-card {
     padding: 6px 8px !important;
   }
 
-  body.tab-resumo #view-resumo #rs-atrasadas .rs-top-list {
+  body.tab-resumo #view-resumo #rs-atrasadas .rs-top-list,
+  body.tab-resumo #view-resumo #rs-tops .rs-top-list {
     gap: 2px !important;
   }
 
   body.tab-resumo #view-resumo #rs-atrasadas .rs-atrasadas-list li {
     grid-template-columns: 18px minmax(0, 1fr) 24px 30px 78px !important;
+    gap: 3px !important;
+    font-size: 10px !important;
+  }
+
+  body.tab-resumo #view-resumo #rs-tops .rs-top-list li {
+    grid-template-columns: 18px minmax(0, 1fr) 24px 78px !important;
     gap: 3px !important;
     font-size: 10px !important;
   }
