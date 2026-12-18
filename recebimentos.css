@@ -538,6 +538,7 @@
 
 #view-receb .kpis > .card.good .val { color: var(--good); }
 #view-receb .kpis > .card.warn .val { color: var(--warn); }
+#view-receb .kpis > .card.orc .val { color: #ff7a3c; }
 #view-receb .kpis > .card.bad .val { color: var(--bad); }
 #view-receb .kpis > .card.info .val { color: #7eb6ff; }
 #view-receb .kpis > .card.purple .val { color: #a78bfa; }
@@ -688,6 +689,7 @@
 #view-receb .fill.purple { background: #a78bfa; }
 #view-receb .fill.teal { background: #2dd4bf; }
 #view-receb .fill.amber { background: var(--warn); }
+#view-receb .fill.orange { background: #ff7a3c; }
 
 #view-receb .table-scroll,
 #view-receb #rb-lojasTableWrap,
@@ -799,6 +801,7 @@
 
 #view-receb .tag-ok { background: rgba(61, 207, 142, 0.12); color: var(--good); border-color: rgba(61, 207, 142, 0.28); }
 #view-receb .tag-xml { background: rgba(230, 184, 77, 0.12); color: var(--warn); border-color: rgba(230, 184, 77, 0.28); }
+#view-receb .tag-orc { background: rgba(255, 122, 60, 0.12); color: #ff7a3c; border-color: rgba(255, 122, 60, 0.28); }
 #view-receb .tag-rec { background: rgba(126, 182, 255, 0.12); color: #7eb6ff; border-color: rgba(126, 182, 255, 0.28); }
 #view-receb .tag-conf { background: rgba(167, 139, 250, 0.12); color: #a78bfa; border-color: rgba(167, 139, 250, 0.28); }
 #view-receb .tag-lib { background: rgba(45, 212, 191, 0.12); color: #2dd4bf; border-color: rgba(45, 212, 191, 0.28); }

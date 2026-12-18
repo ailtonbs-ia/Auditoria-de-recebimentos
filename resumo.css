@@ -204,6 +204,7 @@
 
 #view-resumo .rs-kpis .card.good .val { color: #3ecf8e; }
 #view-resumo .rs-kpis .card.warn .val { color: #f0b429; }
+#view-resumo .rs-kpis .card.orc .val { color: #ff7a3c; }
 #view-resumo .rs-kpis .card.info .val { color: #5b9fd4; }
 #view-resumo .rs-kpis .card.purple .val { color: #a78bfa; }
 #view-resumo .rs-kpis .card.teal .val { color: #2dd4bf; }
@@ -272,6 +273,7 @@
 
 #view-resumo .track .fill.fill-good { background: #3ecf8e; }
 #view-resumo .track .fill.fill-warn { background: #f0b429; }
+#view-resumo .track .fill.fill-orc { background: #ff7a3c; }
 #view-resumo .track .fill.fill-info { background: #5b9fd4; }
 #view-resumo .track .fill.fill-purple { background: #a78bfa; }
 #view-resumo .track .fill.fill-teal { background: #2dd4bf; }
@@ -421,6 +423,11 @@
   color: #f0b429;
 }
 
+#view-resumo #rs-meses .rs-meses-table th.sit-orc,
+#view-resumo #rs-meses .rs-meses-table td.sit-orc:not(.is-zero) {
+  color: #ff7a3c;
+}
+
 #view-resumo #rs-meses .rs-meses-table th.sit-info,
 #view-resumo #rs-meses .rs-meses-table td.sit-info:not(.is-zero) {
   color: #5b9fd4;
@@ -491,6 +498,7 @@
 
 #view-resumo #rs-analitico .rs-sit-tag.sit-good { color: #3ecf8e; }
 #view-resumo #rs-analitico .rs-sit-tag.sit-warn { color: #f0b429; }
+#view-resumo #rs-analitico .rs-sit-tag.sit-orc { color: #ff7a3c; }
 #view-resumo #rs-analitico .rs-sit-tag.sit-info { color: #5b9fd4; }
 #view-resumo #rs-analitico .rs-sit-tag.sit-purple { color: #a78bfa; }
 #view-resumo #rs-analitico .rs-sit-tag.sit-teal { color: #2dd4bf; }
@@ -598,6 +606,7 @@
 
 #view-resumo .rs-top-head .lbl.sit-good { color: #3ecf8e; }
 #view-resumo .rs-top-head .lbl.sit-warn { color: #f0b429; }
+#view-resumo .rs-top-head .lbl.sit-orc { color: #ff7a3c; }
 #view-resumo .rs-top-head .lbl.sit-info { color: #5b9fd4; }
 #view-resumo .rs-top-head .lbl.sit-purple { color: #a78bfa; }
 #view-resumo .rs-top-head .lbl.sit-teal { color: #2dd4bf; }
@@ -1159,6 +1168,10 @@
   body.tab-resumo #view-resumo .rs-kpis .card.warn .val,
   body.tab-resumo #view-resumo #rs-meses .sit-warn,
   body.tab-resumo #view-resumo .rs-top-head .lbl.sit-warn { color: #f0b429 !important; }
+
+  body.tab-resumo #view-resumo .rs-kpis .card.orc .val,
+  body.tab-resumo #view-resumo #rs-meses .sit-orc,
+  body.tab-resumo #view-resumo .rs-top-head .lbl.sit-orc { color: #ff7a3c !important; }
 
   body.tab-resumo #view-resumo .rs-kpis .card.info .val,
   body.tab-resumo #view-resumo #rs-meses .sit-info,

@@ -6,8 +6,8 @@ window.initRecebimentosDash = function initRecebimentosDash() {
 
   var DATA_PATH = "Bases/Painel de Controle de Recebimentos.txt";
   var PAGE_SIZE = 50;
-  var SIT_ORDER = ["RECEBIDA", "XML", "ORCAMENTO", "RECEBIMENTO", "CONFERENCIA", "NOTA LIBERADA"];
-  var EXCLUDED_EMPRESA_CODES = { C001: true, C038: true, R066: true, C034: true };
+  var SIT_ORDER = ["XML", "NOTA LIBERADA", "RECEBIMENTO", "CONFERENCIA", "ORCAMENTO"];
+  var EXCLUDED_EMPRESA_CODES = { C026: true, CF002: true, C038: true, R066: true, C034: true };
   var RIO_GRANDE_NAME = "RIO GRANDE COMERCIO DE CARNE";
   var RIO_GRANDE_KEEP_CODE = "10";
   var SEGMENTO_LABEL = {
@@ -29,7 +29,6 @@ window.initRecebimentosDash = function initRecebimentosDash() {
   var detailSort = { key: "dataEntrada", dir: "desc" };
   var rawCount = 0;
   var excludedCount = 0;
-  var zeroCount = 0;
 
   var els = {
     loadStatus: document.getElementById("rb-loadStatus"),
@@ -578,10 +577,11 @@ window.initRecebimentosDash = function initRecebimentosDash() {
   function tagClass(sit) {
     var s = String(sit || "").toUpperCase();
     if (s === "RECEBIDA") return "tag-ok";
-    if (s === "XML") return "tag-xml";
+    if (s === "XML") return "tag-orc";
+    if (s === "ORCAMENTO") return "tag-lib";
     if (s === "RECEBIMENTO") return "tag-rec";
     if (s === "CONFERENCIA" || s === "CONFERÊNCIA") return "tag-conf";
-    if (s === "NOTA LIBERADA") return "tag-lib";
+    if (s === "NOTA LIBERADA") return "tag-xml";
     return "tag-other";
   }
 
@@ -597,10 +597,11 @@ window.initRecebimentosDash = function initRecebimentosDash() {
   function sitFillClass(sit) {
     var s = String(sit || "").toUpperCase();
     if (s === "RECEBIDA") return "black";
-    if (s === "XML") return "amber";
+    if (s === "XML") return "orange";
+    if (s === "ORCAMENTO") return "teal";
     if (s === "RECEBIMENTO") return "blue";
     if (s === "CONFERENCIA" || s === "CONFERÊNCIA") return "purple";
-    if (s === "NOTA LIBERADA") return "teal";
+    if (s === "NOTA LIBERADA") return "amber";
     return "gray";
   }
 
@@ -618,12 +619,7 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     return (i >= 0 ? s.slice(0, i) : s).trim();
   }
 
-  function isValorZerado(valor) {
-    var n = Number(valor);
-    return !Number.isFinite(n) || n === 0;
-  }
-
-  /** Regras fixas: exclui C001/C038/R066/C034 e Rio Grande (exceto código 10). */
+  /** Regras fixas: exclui C026/CF002/C038/R066/C034 e Rio Grande (exceto código 10). */
   function isBusinessExcluded(row) {
     var emp = empresaCode(row.empresa);
     if (EXCLUDED_EMPRESA_CODES[emp]) return true;
@@ -639,16 +635,10 @@ window.initRecebimentosDash = function initRecebimentosDash() {
   function applyBusinessRules(rows) {
     rawCount = rows.length;
     var kept = [];
-    var zeros = 0;
     for (var i = 0; i < rows.length; i++) {
-      if (isValorZerado(rows[i].valor)) {
-        zeros++;
-        continue;
-      }
       if (!isBusinessExcluded(rows[i])) kept.push(rows[i]);
     }
-    zeroCount = zeros;
-    excludedCount = rawCount - kept.length - zeros;
+    excludedCount = rawCount - kept.length;
     return kept;
   }
 
@@ -673,6 +663,11 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     s = s.replace(/CONFER[\u00C9\u00CA\u00C8]NCIA/gi, "CONFERENCIA");
     s = s.replace(/OR[\u00C7\uFFFD]AMENTO/gi, "ORCAMENTO");
     return s;
+  }
+
+  function isSituacaoRecebida(raw) {
+    var s = String(raw || "").trim().toUpperCase();
+    return s === "RECEBIDA" || s === "I";
   }
 
   function parseCsv(text) {
@@ -723,6 +718,7 @@ window.initRecebimentosDash = function initRecebimentosDash() {
       var dataEntrada = parseDate(colFirst(parts, ["DATA_ENTRADA", "DTAENTRADA"]));
       var valor = parseMoney(colFirst(parts, ["VALOR_TOTAL", "VLRTOTALNF"]));
       var situacao = normalizeSituacao(colFirst(parts, ["SITUACAO_", "SITUACAO"]));
+      if (isSituacaoRecebida(situacao)) continue;
       var empresa = (col(parts, "EMPRESA") || "").trim();
       var fornecedor = (col(parts, "FORNECEDOR") || "").trim();
       var seqPessoa = (col(parts, "SEQPESSOA") || "").trim();
@@ -1207,11 +1203,11 @@ window.initRecebimentosDash = function initRecebimentosDash() {
     ];
 
     var sitMeta = [
-      { key: "RECEBIDA", cls: "good" },
-      { key: "XML", cls: "warn" },
+      { key: "XML", cls: "orc" },
+      { key: "NOTA LIBERADA", cls: "warn" },
       { key: "RECEBIMENTO", cls: "info" },
       { key: "CONFERENCIA", cls: "purple" },
-      { key: "NOTA LIBERADA", cls: "teal" },
+      { key: "ORCAMENTO", cls: "teal" },
     ];
 
     for (var s = 0; s < sitMeta.length; s++) {
@@ -1219,7 +1215,7 @@ window.initRecebimentosDash = function initRecebimentosDash() {
       var sitCount = bySit[sm.key] || 0;
       items.push({
         v: formatBR(sitCount),
-        l: sm.key.charAt(0) + sm.key.slice(1).toLowerCase(),
+        l: sitLabel(sm.key),
         cls: sm.cls,
         foot: sitCount > 0 ? renderKpiLojasFoot(rowsSit, sm.key) : "",
       });
@@ -1329,7 +1325,7 @@ window.initRecebimentosDash = function initRecebimentosDash() {
       if (ib < 0) ib = 999;
       return ia - ib || a.localeCompare(b);
     });
-    if (sits.length > 4) sits = sits.slice(0, 4);
+    if (sits.length > 5) sits = sits.slice(0, 5);
 
     var daySit = Object.create(null);
     for (var r = 0; r < rows.length; r++) {
@@ -1669,9 +1665,7 @@ window.initRecebimentosDash = function initRecebimentosDash() {
         sourceLabel +
         " · −" +
         formatBR(excludedCount) +
-        " excl. · −" +
-        formatBR(zeroCount) +
-        " zeradas",
+        " excl.",
       "ok"
     );
     populateFilterOptions();

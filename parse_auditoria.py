@@ -640,7 +640,7 @@ def eh_ruido(campo: str) -> bool:
 
 def eh_loja_fora(loja: str, nro: str = "") -> bool:
     l = (loja or "").strip().upper()
-    return l.startswith("C001") or l.startswith("R066")
+    return l.startswith("C026") or l.startswith("CF002") or l.startswith("R066")
 
 
 def eh_forn_331(seqpessoa: str = "", fornecedor: str = "") -> bool:

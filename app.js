@@ -127,7 +127,7 @@ const opsCollator = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: t
 
 /** Painel de recebimento (cruzamento Produtividade × entradas do dia). */
 const PAINEL_PATH = "Bases/Painel de Controle de Recebimentos.txt";
-const PAINEL_EXCL_EMP = { C001: true, C038: true, R066: true, C034: true };
+const PAINEL_EXCL_EMP = { C026: true, CF002: true, C038: true, R066: true, C034: true };
 const RIO_GRANDE_NAME = "RIO GRANDE COMERCIO DE CARNE";
 const RIO_GRANDE_KEEP_CODE = "10";
 let PAINEL_ROWS = [];
@@ -484,7 +484,7 @@ function isLojaFora(loja) {
   const l = String(loja || "")
     .trim()
     .toUpperCase();
-  return l.startsWith("C001") || l.startsWith("R066");
+  return l.startsWith("C026") || l.startsWith("CF002") || l.startsWith("R066");
 }
 
 function segmentoLabel(seg) {
@@ -653,6 +653,8 @@ function parsePainelCsv(text) {
     const line = lines[li];
     if (!line || !line.trim()) continue;
     const parts = alignParts(line.split(";"));
+    const situacao = (col(parts, "SITUACAO_") || col(parts, "SITUACAO")).toUpperCase();
+    if (situacao === "RECEBIDA" || situacao === "I") continue;
     const chave = col(parts, "CHAVE_ACESSO") || col(parts, "NFECHAVEACESSO");
     const valor = parsePainelMoney(col(parts, "VALOR_TOTAL") || col(parts, "VLRTOTALNF"));
     const dataEntrada = parsePainelDate(col(parts, "DATA_ENTRADA") || col(parts, "DTAENTRADA"));

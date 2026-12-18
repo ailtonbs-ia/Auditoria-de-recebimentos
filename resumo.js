@@ -11,7 +11,7 @@ window.initResumoDash = function initResumoDash() {
   var SIT_KEEP = { XML: true, RECEBIMENTO: true, CONFERENCIA: true, "NOTA LIBERADA": true };
   var ATRASO_DIAS = 4;
   var PAGE_SIZE = 40;
-  var EXCLUDED_EMPRESA_CODES = { C001: true, C038: true, R066: true, C034: true };
+  var EXCLUDED_EMPRESA_CODES = { C026: true, CF002: true, C038: true, R066: true, C034: true };
   var SEGMENTO_LABEL = {
     LOJAS: "Lojas",
     EMPORIOS: "Emporios",
@@ -179,6 +179,11 @@ window.initResumoDash = function initResumoDash() {
     return s;
   }
 
+  function isSituacaoRecebida(raw) {
+    var s = String(raw || "").trim().toUpperCase();
+    return s === "RECEBIDA" || s === "I";
+  }
+
   function sitLabel(sit) {
     if (sit === "ORCAMENTO") return "Orcamento";
     if (sit === "CONFERENCIA") return "Conferencia";
@@ -189,18 +194,20 @@ window.initResumoDash = function initResumoDash() {
 
   function sitFillClass(sit) {
     if (sit === "RECEBIDA") return "fill-good";
-    if (sit === "XML" || sit === "ORCAMENTO") return "fill-warn";
+    if (sit === "XML") return "fill-orc";
+    if (sit === "ORCAMENTO") return "fill-teal";
     if (sit === "RECEBIMENTO") return "fill-info";
     if (sit === "CONFERENCIA") return "fill-purple";
-    if (sit === "NOTA LIBERADA") return "fill-teal";
+    if (sit === "NOTA LIBERADA") return "fill-warn";
     return "fill-muted";
   }
 
   function sitKpiClass(sit) {
-    if (sit === "XML" || sit === "ORCAMENTO") return "warn";
+    if (sit === "XML") return "orc";
+    if (sit === "ORCAMENTO") return "teal";
     if (sit === "RECEBIMENTO") return "info";
     if (sit === "CONFERENCIA") return "purple";
-    if (sit === "NOTA LIBERADA") return "teal";
+    if (sit === "NOTA LIBERADA") return "warn";
     if (sit === "RECEBIDA") return "good";
     return "";
   }
@@ -226,11 +233,6 @@ window.initResumoDash = function initResumoDash() {
 
   function isBusinessExcluded(row) {
     return !!EXCLUDED_EMPRESA_CODES[empresaCode(row.empresa)];
-  }
-
-  function isValorZerado(valor) {
-    var n = Number(valor);
-    return !Number.isFinite(n) || n === 0;
   }
 
   function empresaNroNorm(code) {
@@ -316,6 +318,7 @@ window.initResumoDash = function initResumoDash() {
       var dataEntrada = parseDate(colFirst(parts, ["DATA_ENTRADA", "DTAENTRADA"]));
       var valor = parseMoney(colFirst(parts, ["VALOR_TOTAL", "VLRTOTALNF"]));
       var situacao = normalizeSituacao(colFirst(parts, ["SITUACAO_", "SITUACAO"]));
+      if (isSituacaoRecebida(situacao)) continue;
       var empresa = (col(parts, "EMPRESA") || "").trim();
       var fornecedor = (col(parts, "FORNECEDOR") || "").trim();
       var seqPessoa = (col(parts, "SEQPESSOA") || "").trim();
@@ -1393,7 +1396,6 @@ window.initResumoDash = function initResumoDash() {
     all331 = [];
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
-      if (isValorZerado(r.valor)) continue;
       if (isBusinessExcluded(r)) continue;
       if (!isForn331(r.fornecedor)) continue;
       if (!SIT_KEEP[r.situacao]) continue;
@@ -1566,6 +1568,7 @@ window.initResumoDash = function initResumoDash() {
           css += "border-top:1px solid rgba(227,27,35,0.35);padding-top:8px;font-weight:700;";
         }
         if (/\bsit-warn\b/.test(cell.className) && !/\bis-zero\b/.test(cell.className)) css += "color:#f0b429;";
+        if (/\bsit-orc\b/.test(cell.className) && !/\bis-zero\b/.test(cell.className)) css += "color:#ff7a3c;";
         if (/\bsit-info\b/.test(cell.className) && !/\bis-zero\b/.test(cell.className)) css += "color:#5b9fd4;";
         if (/\bsit-purple\b/.test(cell.className) && !/\bis-zero\b/.test(cell.className)) css += "color:#a78bfa;";
         if (/\bsit-teal\b/.test(cell.className) && !/\bis-zero\b/.test(cell.className)) css += "color:#2dd4bf;";
