@@ -53,6 +53,8 @@ window.initResumoDash = function initResumoDash() {
     grupoBars: document.getElementById("rs-grupoBars"),
     topGrid: document.getElementById("rs-topGrid"),
     atrasadasGrid: document.getElementById("rs-atrasadasGrid"),
+    atrasadasSumVal: document.getElementById("rs-atrasadasSumVal"),
+    atrasadasSumLbl: document.getElementById("rs-atrasadasSumLbl"),
     mesesTableWrap: document.getElementById("rs-mesesTableWrap"),
     analiticoCaption: document.getElementById("rs-analiticoCaption"),
     analiticoTableWrap: document.getElementById("rs-analiticoTableWrap"),
@@ -1075,18 +1077,31 @@ window.initResumoDash = function initResumoDash() {
   function renderLojasAtrasadas(rows) {
     if (!els.atrasadasGrid) return;
     var html = "";
+    var somaGeral = 0;
+    var qtdGeral = 0;
     SIT_ORDER.forEach(function (sit) {
       var top = atrasadasBySituacao(rows, sit, 5);
       var totalAtrasadas = 0;
+      var somaAtrasadas = 0;
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
-        if (isNotaAtrasada(r, sit)) totalAtrasadas += 1;
+        if (!isNotaAtrasada(r, sit)) continue;
+        totalAtrasadas += 1;
+        somaAtrasadas += Number(r.valor) || 0;
       }
+      somaGeral += somaAtrasadas;
+      qtdGeral += totalAtrasadas;
       html +=
         '<div class="rs-top-card">' +
         '<div class="rs-top-head">' +
         '<div class="lbl sit-' + sitKpiClass(sit) + '">' + esc(sitLabel(sit)) + "</div>" +
-        '<div class="rs-top-total">' + formatBR(totalAtrasadas) + " atrasadas</div>" +
+        '<div class="rs-top-total" title="Soma de todas as notas atrasadas desta etapa">' +
+        "<span>" +
+        formatBR(totalAtrasadas) +
+        (totalAtrasadas === 1 ? " atrasada" : " atrasadas") +
+        "</span>" +
+        '<span class="rs-top-soma">' + formatMoney(somaAtrasadas) + "</span>" +
+        "</div>" +
         "</div>";
       if (!top.length) {
         html += '<div class="empty">Sem lojas atrasadas nesta situacao.</div>';
@@ -1123,6 +1138,11 @@ window.initResumoDash = function initResumoDash() {
       html += "</div>";
     });
     els.atrasadasGrid.innerHTML = html;
+    if (els.atrasadasSumVal) els.atrasadasSumVal.textContent = formatMoney(somaGeral);
+    if (els.atrasadasSumLbl) {
+      els.atrasadasSumLbl.textContent =
+        formatBR(qtdGeral) + (qtdGeral === 1 ? " nota atrasada" : " notas atrasadas");
+    }
   }
 
   function renderMeses(rows) {
@@ -1417,6 +1437,8 @@ window.initResumoDash = function initResumoDash() {
     els.grupoBars.innerHTML = "";
     if (els.topGrid) els.topGrid.innerHTML = "";
     if (els.atrasadasGrid) els.atrasadasGrid.innerHTML = "";
+    if (els.atrasadasSumVal) els.atrasadasSumVal.textContent = "—";
+    if (els.atrasadasSumLbl) els.atrasadasSumLbl.textContent = "soma das atrasadas";
     if (els.mesesTableWrap) els.mesesTableWrap.innerHTML = "";
     if (els.analiticoTableWrap) {
       els.analiticoTableWrap.innerHTML = '<div class="empty">Sem dados.</div>';
